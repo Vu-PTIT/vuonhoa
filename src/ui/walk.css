@@ -1,0 +1,249 @@
+#reticle {
+  display: none !important;
+}
+#zone {
+  position: fixed;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fffbe7;
+  font: bold 18px 'Times New Roman';
+  text-shadow:
+    0 1px 4px #23160a,
+    0 0 8px #1f160a;
+  pointer-events: none;
+}
+button#hint {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 16px;
+}
+button#hint.usable {
+  pointer-events: auto;
+  box-shadow:
+    inset 0 0 0 2px #edc984,
+    0 2px 8px #30200e60;
+  background: #124737ea;
+}
+#joystick {
+  display: none;
+}
+#basketSearch,
+#lookup {
+  border: 1px solid #cab27a;
+  background: #fffaf1;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font: 14px 'Segoe UI';
+  color: #353428;
+  min-width: 0;
+}
+#basketSearch {
+  margin: 4px 0;
+}
+.items button[hidden] {
+  display: none;
+}
+.items button span {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+#panel .paper:has(#atlas),
+#panel .paper:has(#lookup) {
+  width: min(596px, 94vw);
+}
+#lookup {
+  margin: 0;
+}
+.directory {
+  position: sticky;
+  top: -28px;
+  background: #fbebc8;
+  z-index: 1;
+  padding: 9px 0;
+  border-bottom: 1px solid #c6a577;
+}
+#panel .regions {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 5px 0;
+}
+#panel .regions button:not(.disc, .row) {
+  margin: 2px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+#results .row {
+  white-space: normal;
+  text-align: left;
+  justify-content: start;
+  min-height: 58px;
+}
+#results small {
+  display: block;
+  font-weight: 400;
+  margin-top: 1px;
+}
+#results .row b {
+  white-space: nowrap;
+}
+#atlas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 24px;
+  position: relative;
+}
+#atlas > div:nth-child(1) {
+  grid-row: 2;
+  grid-column: 1;
+}
+#atlas > div:nth-child(2) {
+  grid-row: 2;
+  grid-column: 2;
+}
+#atlas strong {
+  display: block;
+  font-family: 'Times New Roman';
+  text-align: center;
+  color: #265043;
+  margin: 3px;
+}
+#atlas .indices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+#panel #atlas button:not(.disc, .row) {
+  font-size: 13px;
+  padding: 5px 0;
+  margin: 0;
+  border-radius: 10px;
+  background: linear-gradient(#fff9e1a6, #ffedcc33), var(--pigment);
+  color: #261e19;
+  text-shadow: 0 0 4px #fff;
+}
+#panel #atlas button:hover {
+  outline: 2px solid #255344;
+}
+#you {
+  position: absolute;
+  color: white;
+  background: #19483a;
+  pointer-events: none;
+  width: 19px;
+  height: 19px;
+  text-align: center;
+  line-height: 17px;
+  border-radius: 50%;
+  font: normal 13px 'Segoe UI';
+  box-shadow:
+    0 0 0 2px white,
+    0 2px 7px #22100988;
+}
+@media (pointer: coarse), (max-width: 800px) {
+  body:not(.bench) #joystick {
+    display: grid;
+    place-items: center;
+    width: 94px;
+    height: 94px;
+    border-radius: 50%;
+    position: fixed;
+    left: 18px;
+    bottom: 92px;
+    background: #10291c55;
+    border: 2px solid #fff8d2a6;
+    box-shadow: 0 2px 12px #26100842;
+    touch-action: none;
+  }
+  #joystick i {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #fff3cfc9;
+    box-shadow: 0 1px 5px #26200d5e;
+    pointer-events: none;
+  }
+  button#hint {
+    bottom: 77px;
+    max-width: 67vw;
+    white-space: normal;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  #zone {
+    top: 64px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 630px) and (orientation: portrait) {
+  #tools {
+    left: auto;
+    right: 10px;
+    transform: none;
+    bottom: 76px;
+  }
+  #tools button {
+    padding: 5px 9px;
+  }
+  #zone {
+    top: 58px;
+  }
+  button#hint {
+    left: calc(50% + 35px);
+    bottom: 146px;
+  }
+  #basket {
+    flex-direction: row;
+    align-items: center;
+  }
+  #basketSearch {
+    flex: none;
+    width: 68px;
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+  .items {
+    max-height: 72px;
+    align-self: center;
+  }
+  .items button {
+    min-width: 84px;
+    justify-content: center;
+  }
+  .items button span {
+    max-width: 78px;
+    text-align: center;
+  }
+  #panel .paper:has(#atlas),
+  #panel .paper:has(#lookup) {
+    padding: 18px 14px;
+  }
+  .directory {
+    top: -18px;
+  }
+  #atlas {
+    gap: 20px;
+  }
+  #panel #atlas button:not(.disc, .row) {
+    font-size: 11px;
+  }
+}
+@media (max-height: 580px) {
+  #zone {
+    display: none;
+  }
+  body:not(.bench) #joystick {
+    bottom: 20px;
+  }
+  #tools {
+    top: auto;
+    bottom: 105px;
+    flex-direction: column;
+  }
+  #quests {
+    gap: 4px;
+  }
+}

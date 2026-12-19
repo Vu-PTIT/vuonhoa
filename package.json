@@ -1,0 +1,25 @@
+{
+  "name": "crimson-lotus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node tools/offline.mjs",
+    "test": "node tools/smoke.mjs",
+    "test:garden": "node tools/garden-test.mjs",
+    "test:life": "node tools/life-test.mjs",
+    "bake": "node tools/bake.mjs 150",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0"
+  }
+}

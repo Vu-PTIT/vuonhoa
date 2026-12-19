@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.ga-tmp/
+*.mp4
+.agents/skills/ga-*/
+.agents/skills/game-anything/
+.claude/skills/ga-*/
+.claude/skills/game-anything/
+.codebuddy/skills/ga-*/
+.codebuddy/skills/game-anything/
+vuon-hoa/qa/runs/
+vuon-hoa/backend/target/
+vuon-hoa/backend/saves/
+vuon-hoa/game/

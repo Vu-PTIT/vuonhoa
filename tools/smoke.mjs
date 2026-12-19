@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || 'chrome',
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const p = await browser.newPage({ viewport: { width: 1100, height: 720 }, reducedMotion: 'reduce' })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  p.setDefaultTimeout(30000)
+  const ready = () => p.waitForSelector('#start', { state: 'detached' })
+  const act = async (name) => {
+    console.log(name)
+    await p
+      .locator('[data-act="' + name + '"]')
+      .last()
+      .click()
+  }
+  const snapshot = () =>
+    p.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const req = indexedDB.open('tiem-hoa-som-mai')
+          req.onerror = reject
+          req.onsuccess = () => {
+            let r = req.result.transaction('game').objectStore('game').get('save')
+            r.onsuccess = () => {
+              resolve(r.result)
+              req.result.close()
+            }
+          }
+        }),
+    )
+  await p.goto(process.env.GAME_URL || 'http://localhost:5173/')
+  await ready()
+  await p.waitForSelector('#zone')
+  await p.keyboard.press('h')
+  assert(await p.locator('#nav').isHidden())
+  await p.keyboard.press('h')
+  assert(await p.locator('#nav').isVisible())
+  await act('settings')
+  await act('quality:BALANCED')
+  await act('order')
+  await act('accept')
+  await act('garden')
+  await act('book')
+  assert.equal(await p.locator('#results .row').count(), 80)
+  await p.fill('#lookup', 'mang tay')
+  await act('find:asparagus')
+  await p.waitForFunction(() => document.querySelector('#hint')?.textContent.includes('Măng Tây'))
+  await p.keyboard.press('e')
+  assert.equal((await snapshot()).stock.asparagus, 1)
+  await act('map')
+  assert.equal(await p.locator('#atlas button').count(), 80)
+  await act('find:rose')
+  await p.waitForFunction(() => document.querySelector('#hint')?.textContent.includes('Hồng'))
+  await p.keyboard.press('e')
+  let s = await snapshot()
+  assert.equal(s.stock.rose, 3, 'pick a rose')
+  await act('well')
+  await act('well')
+  await act('map')
+  await act('find:rose')
+  await p.waitForFunction(() => document.querySelector('#hint')?.textContent.includes('Hồng'))
+  await act('water')
+  await p.keyboard.press('e')
+  assert.equal((await snapshot()).water, 2)
+  await act('feed')
+  await p.keyboard.press('e')
+  assert.equal((await snapshot()).beds.rose.left, 6)
+  await act('work')
+  await p.waitForSelector('#basket')
+  await act('order')
+  await act('deliver')
+  s = await snapshot()
+  assert.equal(s.order, 1)
+  assert(s.gold >= 130)
+  await act('work')
+  await p.waitForSelector('#basket')
+  await p.locator('[data-flower="sun"]').click()
+  assert.equal(await p.locator('[data-act=backdrop]').count(), 0)
+  await act('trim')
+  assert.equal((await snapshot()).draft.stems[0].leavesRemoved, true)
+  assert.equal(await p.locator('[data-act=trim]').innerText(), 'Gắn lại lá')
+  await act('trim')
+  assert.equal((await snapshot()).draft.stems[0].leavesRemoved, false)
+  await act('trim')
+  await p.locator('[data-flower="asparagus"]').click()
+  await act('undo')
+  await p.locator('[data-flower="tulip"]').scrollIntoViewIfNeeded()
+  const box = await p.locator('[data-flower="tulip"]').boundingBox()
+  await p.mouse.move(box.x + 12, box.y + 10)
+  await p.mouse.down()
+  await p.mouse.move(462, 276, { steps: 3 })
+  await p.mouse.up()
+  await p.locator('#container').selectOption('4')
+  assert.deepEqual((await snapshot()).draft.stems.map(c => !!c.leavesRemoved), [true, false])
+  assert.deepEqual(
+    (await snapshot()).draft.stems.map((c) => c.speciesId),
+    ['sun', 'tulip'],
+  )
+  let dl = p.waitForEvent('download')
+  await act('photo')
+  assert((await dl).suggestedFilename().endsWith('.png'))
+  await act('place')
+  await act('time')
+  await act('next')
+  await p.reload()
+  await ready()
+  s = await snapshot()
+  assert.equal(s.phase, 1)
+  assert.equal(s.shelf[0].containerId, '4')
+  assert.equal(s.shelf[0].stems[0].leavesRemoved, true)
+  await act('shelf')
+  await act('edit:0')
+  assert.equal((await snapshot()).draft.stems[0].leavesRemoved, true)
+  await act('undo')
+  assert.equal((await snapshot()).draft.stems.length, 1)
+  await act('place')
+  await act('shelf')
+  await act('sell:0')
+  assert.equal((await snapshot()).shelf.length, 0)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await act('work')
+  await p.locator('[data-flower="rose"]').click()
+  assert.equal((await snapshot()).draft.stems[0].speciesId, 'rose')
+  await act('trim')
+  assert.equal((await snapshot()).draft.stems[0].leavesRemoved, true)
+  assert.deepEqual(errors, [])
+  console.log('Passed garden, studio, delivery, time, save, shelf, photo and narrow viewport checks.')
+} finally {
+  await browser.close()
+}
