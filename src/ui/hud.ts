@@ -438,7 +438,7 @@ export function mapUI() {
   const toY = (z: number) => Math.max(4, Math.min(96, ((z - minZ) / (maxZ - minZ)) * 100))
   const landmarks =
     `<span style="position:absolute;left:${toX(gate.x)}%;top:${toY(gate.z)}%;transform:translate(-50%,-50%);background:#314353;color:#ffe0a1;font-size:11px;padding:2px 6px">Cổng</span>` +
-    `<span title="Tiệm hoa tròn" style="position:absolute;left:${toX(rotunda.cx)}%;top:${toY(rotunda.cz)}%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#f7e4bc;border:2px solid #7d4f2d;color:#4f2e17;font:700 10px/30px sans-serif;text-align:center;pointer-events:none;box-shadow:0 2px 6px #3a231044">Tiệm</span>` +
+    `<span title="Tiệm hoa FlowerLy" style="position:absolute;left:${toX(rotunda.cx)}%;top:${toY(rotunda.cz)}%;transform:translate(-50%,-50%);width:56px;height:34px;border-radius:18px;background:#f7e4bc;border:2px solid #7d4f2d;color:#4f2e17;font:700 10px/30px sans-serif;text-align:center;pointer-events:none;box-shadow:0 2px 6px #3a231044">FlowerLy</span>` +
     `<span title="Giếng đá" style="position:absolute;left:${toX(wellX)}%;top:${toY(wellZ)}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#6eb3c4;border:2px solid #285666;color:#fff;font:700 9px/16px sans-serif;text-align:center;pointer-events:none">G</span>`
   const pins = plots
     .map(

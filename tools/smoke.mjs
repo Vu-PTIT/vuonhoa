@@ -42,6 +42,13 @@ try {
     window.requestAnimationFrame = fn => frame(t => fn(t + window.clockOffset))
   })
   await p.goto(process.env.GAME_URL || 'http://localhost:5173/')
+  assert.equal(await p.title(), 'FlowerLy')
+  assert(await p.evaluate(async () => {
+    const logo = new Image()
+    logo.src = document.querySelector('link[rel=icon]').href
+    await logo.decode()
+    return logo.naturalWidth > 0
+  }))
   await ready()
   await p.waitForSelector('#zone')
   await p.waitForSelector('#guide')
@@ -178,7 +185,7 @@ try {
   )
   let dl = p.waitForEvent('download')
   await act('photo')
-  assert((await dl).suggestedFilename().endsWith('.png'))
+  assert.match((await dl).suggestedFilename(), /^FlowerLy-\d+\.png$/)
   await act('place')
   await act('time')
   await act('next')

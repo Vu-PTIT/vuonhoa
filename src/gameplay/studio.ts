@@ -277,19 +277,30 @@ export function photo() {
   c.drawImage(src, 0, 0)
   let w = Math.min(src.width, src.height) * 0.089
   c.translate(src.width - w * 1.01, src.height - w * 1.01)
-  c.rotate(-0.13)
-  c.fillStyle = '#962523'
+  c.rotate(-0.08)
+  c.fillStyle = '#15463e'
   c.strokeStyle = '#ffe8bc'
   c.lineWidth = w * 0.026
   c.fillRect(-w / 2, -w / 2, w, w)
   c.strokeRect(-w * 0.44, -w * 0.44, w * 0.88, w * 0.88)
   c.fillStyle = '#ffe8bc'
-  c.font = 'bold ' + 0.303 * w + 'px Georgia'
+  c.font = 'bold ' + 0.195 * w + 'px Georgia'
   c.textAlign = 'center'
-  c.fillText('Sớm', 0, -w * 0.047)
-  c.fillText('Mai', 0, w * 0.29)
+  c.fillText('FlowerLy', 0, w * 0.31, w * 0.81)
+  c.translate(0, -w * 0.12)
+  c.fillStyle = '#ffaf99'
+  for (let i = 0; i < 6; i++) {
+    c.beginPath()
+    c.ellipse(0, -w * 0.15, w * 0.077, w * 0.105, 0, 0, Math.PI * 2)
+    c.fill()
+    c.rotate(Math.PI / 3)
+  }
+  c.fillStyle = '#ffce58'
+  c.beginPath()
+  c.arc(0, 0, w * 0.067, 0, 2 * Math.PI)
+  c.fill()
   const a = document.createElement('a')
-  a.download = 'Som-Mai-' + Date.now() + '.png'
+  a.download = 'FlowerLy-' + Date.now() + '.png'
   a.href = canvas.toDataURL('image/png')
   a.click()
 }

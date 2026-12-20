@@ -44,7 +44,7 @@ function shopSign(p: T.Group) {
   }
   ctx.font = 'italic bold 142px Georgia, serif'
   ctx.textAlign = 'center'
-  ctx.fillText('Sớm Mai', 512, 221)
+  ctx.fillText('FlowerLy', 512, 219, 650)
   for (const x of [135, 889]) {
     ctx.beginPath()
     ctx.moveTo(x, 146)

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="silk" x2="0" y2="1">
+      <stop stop-color="#fff0cf"/>
+      <stop offset=".42" stop-color="#ffaf99"/>
+      <stop offset="1" stop-color="#e44765"/>
+    </linearGradient>
+    <path id="petal" d="M64 64C50 56 37 30 49 17Q56 10 64 17Q72 10 79 17C91 30 78 56 64 64Z" fill="url(#silk)"/>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="#15463e"/>
+  <g transform="translate(0 -1)">
+    <use href="#petal"/>
+    <use href="#petal" transform="rotate(60 64 64)"/>
+    <use href="#petal" transform="rotate(120 64 64)"/>
+    <use href="#petal" transform="rotate(180 64 64)"/>
+    <use href="#petal" transform="rotate(240 64 64)"/>
+    <use href="#petal" transform="rotate(300 64 64)"/>
+    <circle cx="64" cy="64" r="15" fill="#ffce58" stroke="#973d43" stroke-width="4"/>
+    <circle cx="60" cy="60" r="5" fill="#fff5bb"/>
+  </g>
+</svg>

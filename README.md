@@ -1,10 +1,10 @@
-# Tiệm Hoa Sớm Mai
+# FlowerLy
 
 Game Three.js về một tiệm hoa nhỏ nhìn ra vườn. Trên đồng cỏ liền mạch có 80 loài tương ứng với danh mục hoa, cành, quả và lá trong docs. Hoa dại trắng và cỏ xen kẽ là lớp cảnh quan. Các loài thu hoạch được sẽ hiện tên khi đưa tâm ngắm tới gần. Tên Việt, Anh, tên khoa học và số thứ tự lấy từ chính bảng Markdown. Bình trên quầy thể hiện tác phẩm đang cắm của người chơi.
 
 ## Mở game
 
-Nhấp đúp vào `dist/Tiem-Hoa-Som-Mai.html` sau khi dựng dự án. Tệp này đã chứa cả Three.js và dữ liệu ánh sáng, có thể chép riêng sang máy khác. Dùng Chrome hoặc Edge có WebGL 2. Trình duyệt lưu tiến trình bằng IndexedDB. Mở từ localhost và mở tệp trực tiếp có vùng lưu khác nhau.
+Nhấp đúp vào `dist/FlowerLy.html` sau khi dựng dự án. Tệp này đã chứa cả Three.js và dữ liệu ánh sáng, có thể chép riêng sang máy khác. Dùng Chrome hoặc Edge có WebGL 2. Trình duyệt lưu tiến trình bằng IndexedDB. Mở từ localhost và mở tệp trực tiếp có vùng lưu khác nhau.
 
 Để phát triển với Node.js 22.12 trở lên, chạy các lệnh sau trong thư mục dự án.
 
@@ -36,7 +36,7 @@ Ngoài vườn có 5 mèo, 5 chó, 8 thỏ và 10 chim. Mỗi con tự đi lại
 1. Khách đi từ **Bản đồ → Cổng vườn** đến quầy qua cửa chính. Chạm tên khách hoặc mở **Đơn hoa** để xem thư và nhận đơn. Có 32 đơn luân phiên. Hướng dẫn tự hiện trong đơn đầu tiên. Dùng dấu × để bỏ qua hoặc vào **Cài đặt → Hướng dẫn làm đơn hoa** để mở lại.
 2. Ở **Đồng hoa**, bấm trực tiếp lên khóm hoa để cắt một cành. **Sổ tay** giúp tìm đúng loài. Kéo nền để đổi góc nhìn, lăn chuột để thu phóng.
 3. Chạm vào giếng để múc ba lượt nước. Chọn **Tưới** và bấm khóm vừa cắt. Hoa sẽ tự nở sau 22–44 giây hoặc khi sang sáng hôm sau. Chọn **Bón** khi khóm đã được tưới để nhận sáu cành ngay. Mua thêm phân ở biểu tượng bao phân phía trên.
-4. Khi vào **Bàn cắm**, phần hướng dẫn tự ẩn. Nếu đã nhận đơn, **Theo đơn** chỉ hiện những loại khách cần. Chọn **Trong giỏ** để tìm hoa theo tên không dấu hoặc lật trang. Số ở góc mỗi ô là số cành còn trong giỏ. Nhấn hoặc kéo cành để cắm. Kéo bông để di chuyển, kéo nền để xoay bàn. Trên máy tính, giỏ hoa nằm bên trái. Bảng bên phải cho phép đổi bình, giấy gói và chỉnh cành đang chọn. Trên điện thoại, bấm **Chỉnh** để mở bảng này và bấm mũi tên bên giỏ để thu gọn. Bấm **Lưu ảnh** để tải ảnh PNG đóng dấu Sớm Mai.
+4. Khi vào **Bàn cắm**, phần hướng dẫn tự ẩn. Nếu đã nhận đơn, **Theo đơn** chỉ hiện những loại khách cần. Chọn **Trong giỏ** để lật trang. Số ở góc mỗi ô là số cành còn trong giỏ. Nhấn hoặc kéo cành để cắm. Kéo bông để di chuyển, kéo nền để xoay bàn. Trên máy tính, giỏ hoa nằm bên trái. Bảng bên phải cho phép đổi bình, giấy gói và chỉnh cành đang chọn. Trên điện thoại, bấm **Chỉnh** để mở bảng này và bấm mũi tên bên giỏ để thu gọn. Bấm **Lưu ảnh** để tải ảnh PNG đóng dấu FlowerLy.
 5. Xem số cành đã cắm và số cần có ở giỏ hoa. Đơn Cô Mai cần đúng 3 cành hồng và 2 cành baby. Chọn **Cất hết** để trả bình mẫu về giỏ, rồi cắm 5 cành theo đơn. Chạm bảng đếm để xem phần thừa, thiếu hoặc tìm khóm cần hái. Chỉ khi đúng từng loại và số cành mới có thể chọn **Giao hoa** và xác nhận. Bạn vẫn có thể **Trưng kệ** bình tự do. Kệ có hai chỗ. Từ **Kệ hoa** có thể bán hoặc đổi tác phẩm trên kệ với bình đang cắm.
 6. Chạm biểu tượng ngày để chuyển sáng, chiều và tối. Nút tùy chỉnh cung cấp ba mức chất lượng. Nếu máy yếu, hãy thử **Gọn nhẹ**.
 

@@ -1259,5 +1259,8 @@ export async function game() {
   lastTick = performance.now()
   tick(lastTick)
   if (!bench()) warmBench(studio, yard.gear, yard.well, visitors.group, shop3.interior)
-  $('#start').remove()
+  const splash = $('#start')
+  splash.classList.add('ready')
+  await Promise.allSettled(splash.getAnimations().map(animation => animation.finished))
+  splash.remove()
 }

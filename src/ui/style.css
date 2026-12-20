@@ -12,16 +12,61 @@ body {
   touch-action: none;
 }
 #start {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  background: #18342f;
+  color: #fff3d2;
+  display: grid;
+  place-content: end center;
+  padding: 0 18px max(7dvh, env(safe-area-inset-bottom));
+  text-align: center;
+  text-shadow: 0 2px 9px #071d17;
+  font: italic bold clamp(38px, 7vmin, 68px)/1 Georgia, serif;
+}
+#start .garden, #start::before {
   position: absolute;
   inset: 0;
-  background: #18342f;
-  color: #ffe4a7;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  font: 36px Georgia;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+}
+#start::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(#12342b30, transparent 40%, #08272015 55%, #071e19ed);
+}
+#start .welcome {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+}
+#start .welcome img {
+  width: 0.94em;
+  height: 0.94em;
 }
 #start small {
-  font: 14px sans-serif;
-  margin-top: 18px;
+  color: #fff5db;
+  margin-top: 14px;
+  font: 15px 'Segoe UI', sans-serif;
+  letter-spacing: 0.05em;
 }
+#start small::after {
+  content: '';
+  display: block;
+  width: 168px;
+  height: 2px;
+  margin: 14px auto 0;
+  background: linear-gradient(90deg, transparent 30%, #ffdf96, transparent 70%) 100% 0 / 300% 100% #ffffff40;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #start .garden { animation: enterGarden 12s ease-out forwards; }
+  #start small::after { animation: loadingGlow 1.8s ease-in-out infinite; }
+  #start.ready { animation: revealGarden 480ms ease-out forwards; }
+}
+@keyframes enterGarden { to { transform: scale(1.08); } }
+@keyframes loadingGlow { to { background-position: 0 0; } }
+@keyframes revealGarden { to { opacity: 0; } }

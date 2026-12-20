@@ -1,6 +1,6 @@
 # Game Concept Document: Tiệm Cắm Hoa Làng Quê
 
-> **Tên dự kiến (Working Titles):** *Vườn Hoa Cuối Ngõ* / *Tiệm Hoa Sớm Mai* / *Petal & Porch*  
+> **FlowerLy**
 > **Thể loại:** **100% Pure 3D** Cozy Shopkeeper · Gardening · 3D Creative Flower Arranging (AAA Multi-Layered Stylized Visuals)  
 > **Nền tảng & Công nghệ:** **Web Browser 3D sử dụng Three.js** (Phát triển song song bằng **Đa Agent / Swarm**)  
 > **Tài liệu liên kết:** [Danh mục 80 loài hoa](cac-loai-hoa-pho-bien-toan-cau.md) · [Art Direction 3D AAA](game-art-direction.md) · [Kiến trúc 3D AAA Three.js](threejs-web-architecture.md) · [Kế hoạch Đa Agent / Swarm](multi-agent-swarm-plan.md)

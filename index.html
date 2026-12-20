@@ -4,16 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#233e36" />
-    <link rel="icon" href="data:," />
-    <title>Tiệm Hoa Sớm Mai</title>
+    <link rel="icon" type="image/svg+xml" href="/flowerly.svg" />
+    <title>FlowerLy</title>
   </head>
   <body>
-    <canvas id="world" aria-label="Tiệm hoa 3D"></canvas>
+    <canvas id="world" aria-label="Tiệm hoa FlowerLy 3D"></canvas>
     <div id="hud"></div>
     <aside id="panel"></aside>
     <div id="tip"></div>
     <div id="toast" role="status"></div>
-    <div id="start">Tiệm Hoa Sớm Mai<small>Đang mở cửa đón nắng…</small></div>
+    <div id="start" role="status">
+      <img class="garden" src="/garden.jpg" fetchpriority="high" alt="">
+      <div class="welcome">
+        <img src="/flowerly.svg" alt="" width="48" height="48">
+        FlowerLy
+      </div>
+      <small>Đang vào khu vườn…</small>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
