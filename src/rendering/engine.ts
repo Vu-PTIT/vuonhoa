@@ -84,6 +84,16 @@ const rt = new T.WebGLRenderTarget(1, 1, {
   generateMipmaps: true,
   depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
 })
+// Match the HDR pass so the first close-up reuses the compiled material programs.
+export function warmBench(...objects: T.Object3D[]) {
+  const previous = renderer.getRenderTarget()
+  renderer.setRenderTarget(rt)
+  try {
+    for (const object of objects) void renderer.compileAsync(object, camera, scene)
+  } finally {
+    renderer.setRenderTarget(previous)
+  }
+}
 // MAX_SAMPLES alone does not guarantee a matching HDR colour and depth buffer.
 function supportedSamples() {
   const gl = renderer.getContext() as WebGL2RenderingContext

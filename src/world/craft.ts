@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintGlaze } from './finishes'
 import { V, pick, R, TAU, group, tube, obj, cached, brass, ring, dark, cyl, orb } from './shapes'
 import { Petals, botanic } from '../flowers/plant'
 import { seasonLight } from './horizon'
@@ -21,48 +22,10 @@ function glaze(k: number) {
     ctx.fillStyle = j % 2 ? '#25292512' : '#ede9d70e'
     ctx.fillRect(0, j + 3 * cos(j * 5), 2048, 1)
   }
-  const ink = ['#e3c693', '#244976', '#edc899'][k]
-  ctx.strokeStyle = ctx.fillStyle = ink
-  ctx.lineWidth = 2.3
-  for (const y of [39, 52, 69, 216, 225, 798, 812, 922, 941]) {
-    ctx.fillRect(0, y, 2048, y % 2 ? 3 : 7)
-  }
-  for (let j = 0; j <= 8; j++) {
-    ctx.save()
-    ctx.translate(j * 256, 528 + sin((j * TAU) / 4) * 87)
-    ctx.beginPath()
-    ctx.moveTo(-128, 180)
-    ctx.bezierCurveTo(-42, 169, 50, 49, 0, -53)
-    ctx.stroke()
-    for (let t = 0; t < 6; t++) {
-      ctx.save()
-      ctx.translate(-19 * t + 4 * sin(t), 55 + t * 24)
-      ctx.rotate((t % 2 ? -0.72 : 1.45) + 0.43 * sin(j * t + 1))
-      ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.quadraticCurveTo(-32, -38, 2, -94)
-      ctx.quadraticCurveTo(13, -29, 0, 0)
-      ctx.globalAlpha = 0.69
-      ctx.fill()
-      ctx.restore()
-    }
-    ctx.translate(0, -58)
-    for (let i = 0; i < 10; i++) {
-      ctx.rotate(TAU / 10)
-      ctx.beginPath()
-      ctx.moveTo(0, -13)
-      ctx.bezierCurveTo(-34, -64, -28, -106, 0, -94)
-      ctx.bezierCurveTo(24, -106, 35, -74, 0, -13)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.ellipse(0, -35, 6, 24, 0, 0, TAU)
-      ctx.fill()
-      ctx.fillRect(-2, -116, 5, 5)
-    }
-    ctx.restore()
-  }
+  paintGlaze(ctx, k)
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace
+  map.wrapS = T.RepeatWrapping
   map.anisotropy = 8
   return (pottery[k] = new T.MeshPhysicalMaterial({
     map,
@@ -70,16 +33,44 @@ function glaze(k: number) {
     clearcoat: k === 2 ? 0.09 : 0.86,
     clearcoatRoughness: 0.18,
     bumpMap: map,
-    bumpScale: 0.006,
+    bumpScale: k === 2 ? 0.013 : 0.005,
   }))
 }
 export function porcelain(parent: T.Group, i: number, profile: number[][], height = 0.7) {
   const geo = cached('porcelain' + i + ':' + height, () => {
     const curve = new T.CatmullRomCurve3(profile.map(([x, y]) => V(x, y)))
+    const vase = height === 0.7
+    const segments = vase ? 160 : 64
     const g = new T.LatheGeometry(
-      curve.getPoints(72).map((p) => new T.Vector2(p.x, p.y)),
-      88,
+      curve.getPoints(vase ? 108 : 48).map((p) => new T.Vector2(p.x, p.y)),
+      segments,
     )
+    if (vase) {
+      const v = g.attributes.position
+      for (let j = 0; j < v.count; j++) {
+        const y = v.getY(j)
+        const a = g.attributes.uv.getX(j) * TAU
+        const flare = Math.sin(Math.PI * T.MathUtils.clamp((y - 0.07) / 0.51, 0, 1)) ** 2
+        const groove =
+          i === 2
+            ? 0.0026 * Math.sin(138 * y + 0.25 * Math.sin(a * 4))
+            : 0.009 * Math.cos(a * (i === 1 ? 16 : 12)) * flare
+        const r = 1 + groove
+        v.setXYZ(j, v.getX(j) * r, y, v.getZ(j) * r)
+      }
+      g.computeVertexNormals()
+      // The UV seam shares the same normal on both edges.
+      const normals = g.attributes.normal
+      const rows = v.count / (segments + 1)
+      for (let j = 0; j < rows; j++) {
+        const end = j + segments * rows
+        const average = V()
+          .fromBufferAttribute(normals, j)
+          .add(V().fromBufferAttribute(normals, end))
+          .normalize()
+        for (const k of [j, end]) normals.setXYZ(k, average.x, average.y, average.z)
+      }
+    }
     for (let j = 0; j < g.attributes.uv.count; j++)
       g.attributes.uv.setY(j, g.attributes.position.getY(j) / height)
     return g
@@ -138,7 +129,9 @@ export function ivy(
       b.patch(12, 13, (u, v) => {
         const k = Math.abs(u)
         const lobe =
-          1 + 0.17 * Math.exp(-((v - 0.29) ** 2) / 0.013) - 0.13 * Math.exp(-((v - 0.55) ** 2) / 0.022)
+          1 +
+          0.17 * Math.exp(-((v - 0.29) ** 2) / 0.013) -
+          0.13 * Math.exp(-((v - 0.55) ** 2) / 0.022)
         const width = powSafe(sin(v * Math.PI), 0.69) * (0.62 - 0.36 * v) * lobe
         const w = u * width
         const step = v - 0.174 * k * k * Math.exp(-((v - 0.22) ** 2) / 0.054)

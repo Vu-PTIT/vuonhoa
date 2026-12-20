@@ -147,22 +147,6 @@ svg {
   padding: 8px;
   border-radius: 50%;
 }
-#nav {
-  bottom: 23px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px;
-  border-radius: 36px;
-}
-#nav button {
-  padding: 12px 23px;
-  font: bold 17px 'Times New Roman';
-  gap: 9px;
-}
-#nav svg {
-  width: 24px;
-  height: 24px;
-}
 #quests {
   left: 23px;
   top: 98px;
@@ -345,43 +329,6 @@ blockquote {
   font-size: 12px;
   color: #985f35;
 }
-#basket,
-#arrange {
-  top: 49%;
-  transform: translateY(-50%);
-  max-height: calc(100dvh - 192px);
-  width: 202px;
-}
-#basket {
-  left: 23px;
-  padding: 16px 11px;
-  display: flex;
-  align-items: stretch;
-  flex-direction: column;
-  overflow: hidden;
-}
-#basket h3,
-#basket small {
-  padding-left: 7px;
-}
-.items {
-  margin-top: 5px;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #cba466 transparent;
-}
-.items button {
-  display: flex;
-  justify-content: flex-start;
-  padding: 2px 6px 2px 1px;
-  font-size: 13px;
-  gap: 6px;
-  touch-action: none;
-  width: 100%;
-}
-.items b {
-  margin-left: auto;
-}
 .tile {
   display: block;
   width: min(38px, 4.65dvh);
@@ -393,42 +340,11 @@ blockquote {
   mix-blend-mode: multiply;
   border-radius: 50%;
 }
-#arrange {
-  right: 23px;
-  padding: 18px;
-}
-#arrange button,
-select {
-  width: 100%;
-  border: 1px solid #d3ae71;
-  margin-top: 7px;
-  padding: 8px;
-}
-select {
-  background: #fff7dc;
-  display: block;
-}
-#arrange label {
-  display: block;
-  font-size: 13px;
-  margin-top: 10px;
-}
 input {
   display: block;
   width: 100%;
   accent-color: var(--green);
   margin: 6px 0 0;
-}
-.actions {
-  display: flex;
-  gap: 6px;
-}
-.actions button {
-  gap: 3px;
-  font-size: 12px;
-}
-.actions svg {
-  display: none;
 }
 #drag {
   position: fixed;
@@ -491,19 +407,6 @@ input {
     min-width: auto;
     padding: 10px;
   }
-  #quests span {
-    display: none;
-  }
-  #nav {
-    bottom: 10px;
-    padding: 4px;
-  }
-  #nav button {
-    font-size: 14px;
-    padding: 10px 14px;
-    gap: 6px;
-  }
-  #nav svg,
   svg {
     height: 19px;
     width: 19px;
@@ -523,122 +426,12 @@ input {
   #tools button {
     padding: 4px 11px;
   }
-  #basket,
-  #arrange {
-    max-height: calc(100dvh - 132px);
-    width: 153px;
-    padding: 10px;
-    top: 48%;
-  }
-  #basket {
-    left: 7px;
-  }
-  #arrange {
-    right: 7px;
-  }
-  .items button {
-    font-size: 11px;
-    gap: 3px;
-  }
   .tile {
     width: 29px;
     height: 29px;
   }
-  #basket h3,
-  #arrange h3 {
-    font-size: 17px;
-  }
-  #arrange button,
-  #arrange select {
-    padding: 5px;
-    font-size: 12px;
-  }
-  #arrange .actions button {
-    font-size: 10px;
-  }
-  body:has(#basket) #sound {
-    display: none;
-  }
 }
 @media (max-width: 630px) and (orientation: portrait) {
-  #basket,
-  #arrange {
-    top: auto;
-    transform: none;
-    max-height: none;
-    width: calc(100% - 20px);
-    left: 10px;
-  }
-  #basket {
-    bottom: 65px;
-    height: 84px;
-    padding: 8px;
-  }
-  #basket h3,
-  #basket small,
-  #arrange small,
-  #arrange h3 {
-    display: none;
-  }
-  .items {
-    display: flex;
-    margin: 0;
-  }
-  .tile {
-    width: 42px;
-    height: 42px;
-  }
-  .items button {
-    flex-direction: column;
-    touch-action: pan-x;
-    min-width: 78px;
-    padding: 0;
-  }
-  .items b {
-    position: absolute;
-    top: 1px;
-    right: 4px;
-  }
-  #arrange {
-    top: 57px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    justify-content: center;
-    padding: 8px;
-  }
-  #arrange label {
-    width: 20%;
-    font-size: 10px;
-    margin: 0;
-  }
-  #arrange button,
-  #arrange select,
-  #arrange .actions {
-    width: auto;
-    margin: 0;
-    font-size: 11px;
-  }
-  #arrange select {
-    max-width: 29%;
-  }
-  #arrange svg {
-    width: 14px;
-    height: 14px;
-  }
-  #arrange input {
-    margin: 0;
-  }
-  #hint {
-    display: none;
-  }
-  #tools {
-    bottom: 71px;
-  }
-  #nav button {
-    padding: 9px 10px;
-    font-size: 13px;
-  }
   #panel .row {
     font-size: 13px;
   }

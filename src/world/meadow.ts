@@ -1,7 +1,7 @@
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { R, TAU } from './shapes'
-import { ground, stones, plots, solidAt, rockAt, stoneDiscs, outdoorBench, rotunda } from './plan'
+import { ground, stones, plots, solidAt, rockAt, stoneDiscs, outdoorBench, rotunda, wellX, wellZ } from './plan'
 import { air, pigment, horizon } from './horizon'
 import { trees, createMossyStoneMaterial } from './trees'
 import { studySpecies } from '../flowers/study'
@@ -201,10 +201,9 @@ const gardenPath = `
 float track(vec2 p){
  float trail=abs(p.x-.27*sin(p.y*.57)-.12*sin(p.y*.94));
  float mainPath=(1.-smoothstep(.32,1.21,trail))*smoothstep(-29.,-22.,p.y)*(1.-smoothstep(-8.,-6.4,p.y));
- vec2 ab=vec2(-.3,-5.9);
- vec2 a=p-vec2(1.59,-.32);
- float approach=length(a-ab*clamp(dot(a,ab)/dot(ab,ab),0.,1.));
- return max(mainPath,1.-smoothstep(.26,.78,approach));
+ float approach=distance(p,vec2(0.,clamp(p.y,${wellZ},-.9)));
+ float spur=distance(p,vec2(clamp(p.x,${wellX},0.),${wellZ}));
+ return max(mainPath,1.-smoothstep(.26,.78,min(approach,spur)));
 }
 `
 const fieldMaterial = new T.ShaderMaterial({
@@ -547,7 +546,7 @@ function breeze(root: T.Group) {
  // Let the particle fade out at the eaves, before it can cross the cottage.
  vec3 edge=abs(s-vec3(0.,3.,4.))-vec3(5.12,3.61,5.22);
  p*=smoothstep(0.,.48,max(max(edge.x,edge.y),edge.z));
- p*=smoothstep(1.84,2.2,length(s.xz-vec2(0.,-6.32)));
+ p*=smoothstep(1.84,2.2,length(s.xz-vec2(${wellX},${wellZ})));
  gl_Position=projectionMatrix*viewMatrix*vec4(s+p,1.);
  }`,
       fragmentShader: `varying vec3 c; void main(){gl_FragColor=vec4(c,1.);}`,
@@ -600,7 +599,7 @@ export function meadow(root: T.Group) {
  }
  // Subtle warm earthen stone-path tint at front & back cottage entries + well apron
  float frontPath=(1.-smoothstep(.65,1.45,abs(p.x)))*(1.-smoothstep(8.2,12.5,p.y))*smoothstep(6.8,7.9,p.y);
- float wellApron=1.-smoothstep(1.1,1.94,length(p-vec2(0.,-6.32)));
+ float wellApron=1.-smoothstep(1.1,1.94,length(p-vec2(${wellX},${wellZ})));
  float worn=smoothstep(.12,.96,track(p)+frontPath+wellApron+.57*(speck-.5)+.39*(base-.5));
  float grit=n(p*112.);
  float pebble=smoothstep(.71,.86,n(p*25.)+.09*grit);
@@ -649,7 +648,7 @@ export function meadow(root: T.Group) {
         // Keep front & back entry stone pathways and well apron clean
         if (abs(x) < 1.1 && z >= 7.7 && z < 11.4) continue
         if (x > 0.78 && x < 2.32 && z > -2.4 && z <= 0.05) continue
-        if (hypot(x, z + 6.32) < 1.52 || solidAt(x, z, i < grassCutoff ? 0.044 : 0.118)) continue
+        if (hypot(x - wellX, z - wellZ) < 1.52 || solidAt(x, z, i < grassCutoff ? 0.044 : 0.118)) continue
 
         let density = min(1, max(0, (44.5 - dist) / 14))
         // Gently feather grass right next to circular rotunda eaves

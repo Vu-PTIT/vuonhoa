@@ -2,7 +2,6 @@ import { sleepingCat, steam } from './windowsill'
 import { slateRoof } from './slate'
 import { seasonLight } from './horizon'
 import { lantern, ivy, porcelain } from './craft'
-import { createSpatialPortal } from './portal'
 import * as T from 'three'
 import {
   V,
@@ -24,7 +23,9 @@ import {
   lathe,
   obj,
 } from './shapes'
-import { rotunda } from './plan'
+import { rotunda, shopZ, flowerStands } from './plan'
+import { counterArch, wrappingStation, ribbonTools } from './furnishings'
+import { wrappingStock, ribbonWeave } from './finishes'
 import { bush, wind, Petals, botanic } from '../flowers/plant'
 import { prepareBush, type BushEntry } from '../flowers/sway'
 
@@ -64,14 +65,14 @@ function wrapSheetGeo(
   peakSkew: number,
   seed: number,
 ) {
-  const geo = new T.PlaneGeometry(1, 1, 22, 16)
+  const geo = new T.PlaneGeometry(1, 1, 48, 28)
   const v = geo.attributes.position
   const waistT = (waistY - yBot) / Math.max(0.01, yTop - yBot)
   for (let j = 0; j < v.count; j++) {
     const u = v.getX(j) * 2 // -1..1 across sheet width
     const t = v.getY(j) + 0.5 // 0..1 bottom to top
     const au = Math.abs(u)
-    const ang = u * (arcSpan * 0.5)
+    const ang = u * (arcSpan * 0.5) + 0.19 * (t - waistT) + 0.04 * Math.sin(t * 5 + seed)
 
     // Smooth radial flare above and below the gathered waist pinch
     let r: number
@@ -93,13 +94,18 @@ function wrapSheetGeo(
       (0.35 + 0.65 * waistEase) *
       (Math.sin(u * pleatFreq * PI + seed) * 0.72 +
         Math.sin(u * (pleatFreq * 2.1) * PI + t * 2.4 + seed) * 0.28)
-    r += pleat
+    // Give overlapping sheets a consistent outside edge, like a spiral wrap.
+    r += pleat + u * (0.012 + waistEase * 0.049)
 
     // Asymmetric diagonal folded top corner silhouette (Korean florist signature!)
     const cornerPeak =
       Math.max(0, t - waistT) *
       (0.11 * (1 - Math.abs(u - peakSkew) * 0.72) + 0.045 * Math.cos(u * PI * 1.4 + seed))
-    const y = yBot + t * (yTop - yBot) + cornerPeak
+    const y =
+      yBot +
+      t * (yTop - yBot) +
+      cornerPeak +
+      Math.pow(t, 3) * (0.065 * u + 0.045 * au * au + 0.012 * Math.sin(u * 16 + seed))
 
     v.setXYZ(j, Math.sin(ang) * r, y, Math.cos(ang) * r)
   }
@@ -130,12 +136,11 @@ function spiralStemBundle(
     const rt = topR * ringLayer * (0.88 + 0.2 * Math.sin(k * 5.1))
     const p0 = V(Math.cos(aBot) * rb, yBot, Math.sin(aBot) * rb)
     const pm = V(Math.cos(a0) * rw, waistY, Math.sin(a0) * rw)
-    const p1 = V(Math.cos(aTop) * rt, yTop, Math.sin(aTop) * rt)
-    const curve = new T.CatmullRomCurve3([p0, pm, p1])
+    const p1 = V(Math.cos(aTop) * rt, yTop * 0.81, Math.sin(aTop) * rt)
+    const curve = new T.CatmullRomCurve3([p0, pm, p1, V(0, 0.655, 0)])
     const rad = 0.0085 + 0.0022 * Math.sin(k * 4.3)
-    const sGeo = new T.TubeGeometry(curve, 10, rad, 6, false)
-    const stemMesh = obj(g, sGeo, greens[k % greens.length])
-    stemMesh.userData.unique = true
+    const sGeo = new T.TubeGeometry(curve, 18, rad, 8, false)
+    obj(g, sGeo, greens[k % greens.length])
     // Fresh-cut pale pith end cap visible when inspecting from underneath (-68 deg)
     const tip = cyl(g, '#b8cf8a', p0.x, yBot + 0.002, p0.z, rad * 0.92, 0.006, rad * 0.92, 7)
     tip.rotation.set(0, 0, 0)
@@ -153,6 +158,9 @@ function silkRibbonBow(
 ) {
   const ribbonMat = new T.MeshPhysicalMaterial({
     color: ribbonHex,
+    map: ribbonWeave(),
+    bumpMap: ribbonWeave(),
+    bumpScale: 0.004,
     roughness: 0.34,
     metalness: 0.04,
     sheen: 0.92,
@@ -168,7 +176,6 @@ function silkRibbonBow(
     bandGeo.scale(1, 1, 1.45)
     const band = obj(g, bandGeo, ribbonMat, 0, waistY + (w - 1) * 0.026, 0)
     band.rotation.x = PI / 2 + (w - 1) * 0.04
-    band.userData.unique = true
   }
 
   // Optional natural raffia twine accents
@@ -189,18 +196,24 @@ function silkRibbonBow(
 
   // Sculpted 4-loop silk bow (2 upper + 2 lower plush arched ribbon loops)
   const knotZ = waistR + 0.022
-  const knotGeo = new T.SphereGeometry(0.036, 14, 10)
+  const knotGeo = new T.SphereGeometry(0.04, 32, 16)
   knotGeo.scale(1.15, 0.95, 0.78)
-  const knot = obj(g, knotGeo, ribbonMat, 0, waistY, knotZ)
-  knot.userData.unique = true
+  obj(g, knotGeo, ribbonMat, 0, waistY, knotZ)
+  const pin = group(g, 0, waistY, knotZ + 0.036)
+  ring(pin, brass, 0, 0, 0, 0.031, 0.004).rotation.x = 0
+  for (let j = 0; j < 8; j++) {
+    const a = (j * TAU) / 8
+    orb(pin, brass, 0.02 * Math.sin(a), 0.02 * Math.cos(a), 0, 0.006, 0.011, 0.005).rotation.z = -a
+  }
+  orb(pin, '~#fff1cb', 0, 0, 0.006, 0.012)
 
   for (const side of [-1, 1]) {
     for (const tier of [0, 1]) {
-      const lGeo = new T.PlaneGeometry(1, 1, 18, 6)
+      const lGeo = new T.PlaneGeometry(1, 1, 36, 10)
       const p = lGeo.attributes.position
-      const loopLen = tier === 0 ? 0.175 : 0.15
-      const loopH = tier === 0 ? 0.064 : 0.052
-      const loopW = tier === 0 ? 0.058 : 0.05
+      const loopLen = (tier === 0 ? 0.204 : 0.154) * (1 + side * 0.035)
+      const loopH = tier === 0 ? 0.06 : 0.047
+      const loopW = tier === 0 ? 0.09 : 0.064
       const tiltY = tier === 0 ? 0.24 : -0.22
       const yawOut = tier === 0 ? 0.22 : 0.34
       for (let j = 0; j < p.count; j++) {
@@ -209,39 +222,61 @@ function silkRibbonBow(
         const theta = s * PI * 2
         const pinch = 0.22 + 0.78 * Math.sin(s * PI)
         const lx = side * (0.015 + loopLen * Math.sin(theta * 0.5))
-        const ly = Math.sin(theta) * loopH * (0.85 + 0.2 * Math.sin(s * PI)) + tiltY * (lx * side)
+        const ly = Math.sin(theta) * loopH * pinch + (tiltY + 0.049 * side) * (lx * side)
         const lz =
           knotZ + 0.012 + Math.sin(s * PI) * 0.055 * (1 - tier * 0.2) + Math.abs(lx) * yawOut * 0.25
         const bw = v * loopW * 0.5 * pinch
-        p.setXYZ(j, lx, ly + bw * 0.85, lz + bw * 0.35)
+        const roll = 0.16 + 0.54 * Math.sin(s * PI) + 0.27 * Math.sin(theta)
+        p.setXYZ(
+          j,
+          lx + side * bw * 0.32 * Math.sin(theta),
+          ly + bw * Math.cos(roll),
+          lz + bw * Math.sin(roll) + 0.017 * Math.sin(theta) - 0.012 * v * v * pinch,
+        )
       }
       lGeo.computeVertexNormals()
-      const loopMesh = obj(g, lGeo, ribbonMat, 0, waistY, 0)
-      loopMesh.userData.unique = true
+      obj(g, lGeo, ribbonMat, 0, waistY, 0)
     }
 
     // Long flowing S-curved silk ribbon tail with V-notched swallowtail end
-    const tGeo = new T.PlaneGeometry(1, 1, 6, 18)
+    const tGeo = new T.PlaneGeometry(1, 1, 12, 32)
     const tp = tGeo.attributes.position
-    const tailLen = waistY - 0.025
+    const tailLen = waistY - (side === 1 ? 0.072 : 0.043)
     for (let j = 0; j < tp.count; j++) {
       const u = tp.getX(j) * 2 // -1..1 across ribbon width
       const f = 0.5 - tp.getY(j) // 0 at knot -> 1 at bottom tip
-      const w = (0.016 + 0.022 * f) * u
+      const w = (0.022 + 0.023 * f) * u
       const notch = f > 0.86 ? (1 - Math.abs(u)) * 0.026 * ((f - 0.86) / 0.14) : 0
-      const fx = side * (0.018 + 0.105 * f + 0.026 * Math.sin(f * PI * 1.9 + side * 0.4)) + w * 0.88
+      const fx =
+        side * (0.018 + 0.15 * f + 0.023 * Math.sin(f * PI * 1.9 + side * 0.4)) +
+        w * Math.cos(0.95 * Math.sin(f * 7))
       const fy = waistY - 0.012 - f * tailLen + notch
-      const fz = knotZ + 0.018 + 0.068 * Math.pow(f, 0.85) + 0.022 * Math.cos(f * PI * 2.1) + w * 0.35
+      const fz =
+        knotZ +
+        0.018 +
+        0.068 * Math.pow(f, 0.85) +
+        0.022 * Math.cos(f * PI * 2.1) +
+        w * Math.sin(0.95 * Math.sin(f * 7)) +
+        0.009 * u * u
       tp.setXYZ(j, fx, fy, fz)
+      tGeo.attributes.uv.setXY(j, f, 0.5 + u * 0.5)
     }
     tGeo.computeVertexNormals()
-    const tailMesh = obj(g, tGeo, ribbonMat)
-    tailMesh.userData.unique = true
+    obj(g, tGeo, ribbonMat)
   }
 }
 
+// Only the stems change during editing. Share immutable container geometry and
+// materials between the counter, shelf, customer's hands and outdoor table.
+const containers3D = new Map<number, T.Group>()
 export function vase(p: T.Group, i: number) {
-  const g = group(p)
+  if (!containers3D.has(i)) containers3D.set(i, buildVase(i))
+  const g = containers3D.get(i)!.clone()
+  p.add(g)
+  return g
+}
+function buildVase(i: number) {
+  const g = new T.Group()
   if (i < 3) {
     const profile = [
       [
@@ -285,38 +320,39 @@ export function vase(p: T.Group, i: number) {
       ],
     ][i]
     porcelain(g, i, profile)
-    cyl(g, '#2a493a', 0, 0.594, 0, 0.149, 0.013)
+    cyl(g, '~#193e40', 0, 0.608, 0, [0.151, 0.137, 0.19][i], 0.013)
     const accent = [brass, '~#284e95', '#ffcd87'][i]
     for (const [r, y] of [
-      [profile[1][0], 0.033],
-      [profile[1][0], 0.06],
+      [[0.205, 0.173, 0.195][i], 0.021],
+      [[0.216, 0.173, 0.229][i], 0.062],
       [[0.18, 0.174, 0.23][i], 0.681],
     ])
       ring(g, accent, 0, y, 0, r, 0.005)
+    const foot = [0.207, 0.18, 0.192][i]
+    cyl(g, ['~#173d40', '~#e0e7e3', '#753d2a'][i], 0, 0.014, 0, foot, 0.028, foot - 0.005, 80)
+    ring(g, accent, 0, 0.029, 0, foot, 0.007)
+    ring(g, accent, 0, 0.692, 0, [0.169, 0.163, 0.213][i], 0.006)
   } else if (i <= 5) {
     // 3: Giấy dó (Hanji), 4: Kraft, 5: Lụa hồng — Luxury Multi-Sheet Korean Florist Bouquet Wrap
     const palettes = [
-      { outer: 0xf4e6ce, accent: 0xe7d2b0, tissue: 0xfffaf0, ribbon: 0x9c243a, sheen: 0xffd5de },
-      { outer: 0xc98d56, accent: 0xb37640, tissue: 0xfbf0da, ribbon: 0x5c3624, sheen: 0xe6bfa0 },
-      { outer: 0xf2a5b0, accent: 0xe38696, tissue: 0xfff0f3, ribbon: 0xb02a4e, sheen: 0xffd6e2 },
+      { tissue: 0xfffaf0, ribbon: 0x9c243a, sheen: 0xffd5de },
+      { tissue: 0xfbf0da, ribbon: 0x794531, sheen: 0xe6bfa0 },
+      { tissue: 0xfff0f3, ribbon: 0xb02a4e, sheen: 0xffd6e2 },
     ][i - 3]
 
+    const stock = wrappingStock(i)
     const outerMat = new T.MeshPhysicalMaterial({
-      color: palettes.outer,
-      roughness: 0.74,
+      map: stock,
+      bumpMap: stock,
+      bumpScale: i === 5 ? 0.003 : 0.009,
+      roughness: i === 5 ? 0.34 : 0.79,
       sheen: 0.72,
       sheenRoughness: 0.55,
       sheenColor: 0xfff2e0,
       side: T.DoubleSide,
     })
-    const accentMat = new T.MeshPhysicalMaterial({
-      color: palettes.accent,
-      roughness: 0.78,
-      sheen: 0.6,
-      sheenRoughness: 0.6,
-      sheenColor: 0xffe8d2,
-      side: T.DoubleSide,
-    })
+    const accentMat = outerMat.clone()
+    accentMat.color.setHex(i === 5 ? 0xf8b7c6 : 0xeed7bc)
     const tissueMat = new T.MeshPhysicalMaterial({
       color: palettes.tissue,
       roughness: 0.82,
@@ -336,9 +372,9 @@ export function vase(p: T.Group, i: number) {
         0.16,
         0.27,
         0.84 + (k % 2) * 0.08,
-        0.145,
-        0.116,
-        0.46 + (k % 2) * 0.04,
+        0.106,
+        0.079,
+        0.365 + (k % 2) * 0.03,
         4.5,
         0.022,
         k % 2 ? 0.25 : -0.25,
@@ -346,7 +382,6 @@ export function vase(p: T.Group, i: number) {
       )
       const tm = obj(g, tGeo, tissueMat)
       tm.rotation.y = yaw
-      tm.userData.unique = true
     }
 
     // 5 overlapping angled/pleated sculpted 3D Korean florist outer paper sheets
@@ -374,11 +409,10 @@ export function vase(p: T.Group, i: number) {
       )
       const sm = obj(g, sGeo, sp.mat)
       sm.rotation.y = sp.yaw
-      sm.userData.unique = true
     })
 
     // Exposed spiral green stem tips peeking cleanly out the bottom (y = 0.015..0.28)
-    spiralStemBundle(g, 14, 0.015, 0.3, 0.26, 0.088, 0.135, 0.11)
+    spiralStemBundle(g, 14, 0.004, 0.55, 0.26, 0.088, 0.135, 0.084)
     // Lush 4-loop flowing silk ribbon bow with swaying tails
     silkRibbonBow(g, 0.27, 0.148, palettes.ribbon, palettes.sheen, false)
   } else if (i === 6) {
@@ -394,7 +428,7 @@ export function vase(p: T.Group, i: number) {
       sheen: 0.9,
       sheenColor: 0xffffff,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.22,
       side: T.DoubleSide,
       depthWrite: false,
     })
@@ -404,7 +438,7 @@ export function vase(p: T.Group, i: number) {
       sheen: 0.9,
       sheenColor: 0xffffff,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.38,
       side: T.DoubleSide,
       depthWrite: false,
     })
@@ -429,7 +463,6 @@ export function vase(p: T.Group, i: number) {
       )
       const lm = obj(g, lGeo, frostLinerMat)
       lm.rotation.y = (k * PI * 2) / 4 + 0.4
-      lm.userData.unique = true
     }
 
     // 6 overlapping crisp frosted cellophane sheets catching specular fold highlights
@@ -451,14 +484,21 @@ export function vase(p: T.Group, i: number) {
       )
       const cm = obj(g, cGeo, celloMat)
       cm.rotation.y = yaw
-      cm.userData.unique = true
+      const rim = cGeo.attributes.position
+      const line = Array.from({ length: 49 }, (_, j) => V().fromBufferAttribute(rim, j))
+      const trim = obj(
+        g,
+        new T.TubeGeometry(new T.CatmullRomCurve3(line), 48, 0.0026, 5),
+        '~#fff3d3',
+      )
+      trim.rotation.y = yaw
     }
 
     // Champagne-ivory silk + raffia twin tie & flowing bow
     silkRibbonBow(g, 0.28, 0.146, 0xe8d5ba, 0xfff8ec, true)
   } else {
     // 7: Bó cành xoắn — Pure Spiral Hand-Tied Bouquet (no paper wrap!)
-    spiralStemBundle(g, 22, 0.015, 0.66, 0.34, 0.105, 0.215, 0.172)
+    spiralStemBundle(g, 22, 0.004, 0.66, 0.34, 0.105, 0.193, 0.074)
     // Natural raffia twine + sage-cream satin ribbon collar at waist (y ~ 0.34)
     silkRibbonBow(g, 0.34, 0.118, 0x7b967c, 0xeef7eb, true)
   }
@@ -492,7 +532,14 @@ function pot(p: T.Group, x: number, y: number, z: number, id: string, scale = 1,
   ring(g, brass, 0, 0.511, 0, 0.343, 0.016)
   ring(g, brass, 0, 0.047, 0, 0.27, 0.013)
   cyl(g, '#543528', 0, 0.479, 0, 0.319, 0.023, 0.31, 56)
-  bush(group(g, 0, 0.463), id, ['rose', 'pink', 'sun', 'daisy'].includes(id) ? 5 : 8, 0.249, 0.691, 1)
+  bush(
+    group(g, 0, 0.463),
+    id,
+    ['rose', 'pink', 'sun', 'daisy'].includes(id) ? 5 : 8,
+    0.249,
+    0.691,
+    1,
+  )
   return g
 }
 
@@ -527,7 +574,12 @@ function curtainArc(p: T.Group, theta: number, dir: number) {
   obj(
     holder,
     g,
-    new T.MeshPhysicalMaterial({ color: 0xf4ead6, sheen: 1, sheenColor: 0xffe6b5, side: T.DoubleSide }),
+    new T.MeshPhysicalMaterial({
+      color: 0xf4ead6,
+      sheen: 1,
+      sheenColor: 0xffe6b5,
+      side: T.DoubleSide,
+    }),
   )
   box(holder, brass, dir * 0.16, 1.84, 0.21, 0.36, 0.052, 0.024, true)
   bar(holder, brass, V(0, 1.84, -0.02), V(0, 1.84, 0.2), 0.014)
@@ -827,7 +879,16 @@ function buildWallPanelSegment(
     const sideW = Math.max(0.24, (chord - ww) * 0.5 + 0.02)
     // Lime plaster around the window opening
     box(g, wallMat, 0, (0.72 + (wy - wh * 0.5)) * 0.5, 0, ww + 0.06, wy - wh * 0.5 - 0.72, 0.18)
-    box(g, wallMat, 0, (WALL_H + (wy + wh * 0.5)) * 0.5, 0, ww + 0.06, WALL_H - (wy + wh * 0.5), 0.18)
+    box(
+      g,
+      wallMat,
+      0,
+      (WALL_H + (wy + wh * 0.5)) * 0.5,
+      0,
+      ww + 0.06,
+      WALL_H - (wy + wh * 0.5),
+      0.18,
+    )
     for (const s of [-1, 1]) {
       box(g, wallMat, s * (ww * 0.5 + sideW * 0.5), 2.16, 0, sideW, 2.86, 0.18)
       bar(g, dark, V(s * (chord * 0.47), 2.92, 0), V(s * (ww * 0.5 + 0.08), 3.52, 0), 0.05)
@@ -887,7 +948,7 @@ function buildArchway(
   box(g, stoneMid, 0, -0.01, 0.72, openW + 0.62, 0.045, 0.48, true)
 
   if (withExteriorLanterns) {
-    const lxList = moonGate ? [-openW * 0.62, openW * 0.62] : [openW * 0.62]
+    const lxList = moonGate || thetaCenter === 0 ? [-openW * 0.62, openW * 0.62] : [openW * 0.62]
     for (const lx of lxList) {
       box(g, walnut, lx, 3.08, 0.18, 0.14, 0.64, 0.12, true)
       box(g, iron, lx, 3.12, 0.44, 0.12, 0.07, 0.42, true)
@@ -931,7 +992,12 @@ function buildPanoramicBayWindow(p: T.Group) {
     for (const side of [-1, 1]) {
       const mid = side * chord * 0.25
       box(g, dark, side * (chord * 0.5 - 0.014), 2.17, 0, 0.047, 2.12, 0.135)
-      const corners = [V(mid, 2.77, 0), V(mid + 0.18, 2.98, 0), V(mid, 3.18, 0), V(mid - 0.18, 2.98, 0)]
+      const corners = [
+        V(mid, 2.77, 0),
+        V(mid + 0.18, 2.98, 0),
+        V(mid, 3.18, 0),
+        V(mid - 0.18, 2.98, 0),
+      ]
       for (let k = 0; k < 4; k++) bar(g, walnut, corners[k], corners[(k + 1) % 4], 0.014)
       orb(g, brass, mid, 2.975, 0, 0.038, 0.052, 0.021)
       bar(g, brass, V(mid, 2.81, 0), V(mid, 3.16, 0), 0.005)
@@ -1154,13 +1220,18 @@ function buildConicalRoofAndOculus(p: T.Group) {
     '#b69bd0',
   ]
   for (let i = 0; i < 8; i++) {
+    if (i === 4) continue // Leave clearance for the counter arch
     const a = (i * TAU) / 8 + 0.18
     const [hx, hz] = polar(ringR, a)
     driedHerbBundle(p, hx, ringY - 0.16, hz, herbColors[i % herbColors.length], ringY)
   }
 
-  // 6. Six Warm Wrought-Iron Interior Lanterns around the circular ceiling perimeter
+  // Four ceiling pendants and a matching pair suspended from the counter arch.
   for (let i = 0; i < 6; i++) {
+    if (i === 2 || i === 3) {
+      lantern(p, i === 2 ? 1.14 : -1.14, 2.18, 2.07, 0.63)
+      continue
+    }
     const a = (i * 60 + 30) * DEG
     const [lx, lz] = polar(3.62, a)
     lantern(p, lx, 2.86, lz, 4.18 - 2.86)
@@ -1212,7 +1283,14 @@ function buildChimney(p: T.Group) {
   ivy(ch, -0.46, 3.17, -0.32, 1.4, 3, -PI / 2)
 }
 
-function driedHerbBundle(p: T.Group, x: number, y: number, z: number, color: string, supportY = 3.55) {
+function driedHerbBundle(
+  p: T.Group,
+  x: number,
+  y: number,
+  z: number,
+  color: string,
+  supportY = 3.55,
+) {
   const g = group(p, x, y, z)
   g.name = 'herbs'
   cyl(g, '#a88755', 0, (supportY - y) / 2, 0, 0.005, supportY - y)
@@ -1372,6 +1450,54 @@ function crescentArcGeo(rIn: number, rOut: number, maxAng: number, height: numbe
   return geo
 }
 
+function cutFlowerDisplays(p: T.Group) {
+  const stock = [
+    ['sun', 'pink', 'hydra', 'lav', 'rose', 'daisy'],
+    ['rose', 'lav', 'tulip', 'pink', 'baby', 'hydra'],
+    ['tulip', 'rose', 'lav', 'daisy', 'pink', 'baby'],
+    ['hydra', 'pink', 'sun', 'tulip', 'daisy', 'rose'],
+  ]
+  flowerStands.forEach(({ x, z, yaw, width, outside }, index) => {
+    const stand = group(p, x, 0, z)
+    stand.rotation.y = yaw
+    for (let row = 0; row < 2; row++) {
+      const top = row ? 0.57 : 0.17
+      const shelf = group(stand, 0, top, row ? -0.21 : 0.21)
+      box(shelf, walnut, 0, -0.045, 0, width, 0.09, 0.42, true)
+      box(shelf, brass, 0, -0.035, 0.21, width, 0.012, 0.008)
+      for (const sign of [-1, 1]) box(shelf, dark, sign * 0.68, -top / 2, 0, 0.076, top, 0.37)
+      for (let column = 0; column < 3; column++) {
+        const bucket = group(shelf, (column - 1) * 0.49)
+        const id = stock[index][row * 3 + column]
+        cyl(bucket, outside ? '@#77867e' : '@#526969', 0, 0.18, 0, 0.179, 0.36, 0.125)
+        ring(bucket, brass, 0, 0.36, 0, 0.178, 0.01)
+        ring(bucket, dark, 0, 0.023, 0, 0.128, 0.009)
+        cyl(bucket, '#233834', 0, 0.362, 0, 0.169, 0.006)
+        box(bucket, linen, 0, 0.218, 0.16, 0.123, 0.069, 0.008).rotation.x = 0.15
+        const stems = group(bucket, 0, 0.35, 0)
+        stems.rotation.y = column * 1.13 + index
+        bush(stems, id, id === 'hydra' ? 4 : 9, 0.215, row ? 0.63 : 0.43, 1)
+      }
+    }
+  })
+}
+
+function floristBouquet(
+  p: T.Group,
+  x: number,
+  y: number,
+  z: number,
+  wrap: number,
+  id: string,
+  scale: number,
+) {
+  const bunch = group(p, x, y, z)
+  bunch.scale.setScalar(scale)
+  vase(bunch, wrap)
+  bush(group(bunch, 0, 0.59, 0), id, 10, 0.48, 0.94, 1)
+  bush(group(bunch, 0, 0.62, 0), 'baby', 8, 0.54, 0.81, 1)
+}
+
 function buildCrescentCounter(p: T.Group) {
   // Graceful curved crescent oak reception counter centered around (0, 0, 2.23)
   // Single continuous ExtrudeGeometry tiers -> ZERO coplanar overlap, ZERO Z-fighting!
@@ -1392,11 +1518,12 @@ function buildCrescentCounter(p: T.Group) {
   obj(p, crescentArcGeo(rMid - 0.626, rMid + 0.626, maxAng, 0.013), brass, 0, 0.865, arcZ)
   obj(p, crescentArcGeo(rMid - 0.602, rMid + 0.602, maxAng, 0.062, true), dark, 0, 0.802, arcZ)
 
-  // 2. Continuous curved walnut cabinet body (y = 0.08..0.878, cleanly below countertop)
+  // 2. Painted wood cabinet body
   const bodyRIn = rMid - (depth - 0.06) * 0.5
   const bodyROut = rMid + (depth - 0.06) * 0.5
   const bodyGeo = crescentArcGeo(bodyRIn, bodyROut, maxAng, 0.798, false)
-  obj(p, bodyGeo, walnut, 0, 0.08, arcZ)
+  obj(p, bodyGeo, 'w#38635a', 0, 0.08, arcZ)
+  obj(p, crescentArcGeo(bodyRIn, bodyROut + 0.008, maxAng, 0.015), brass, 0, 0.457, arcZ)
 
   // 3. Continuous recessed dark-oak toe-kick base (y = 0.002..0.08)
   const baseGeo = crescentArcGeo(bodyRIn + 0.05, bodyROut - 0.06, maxAng, 0.078, false)
@@ -1430,10 +1557,22 @@ function buildCrescentCounter(p: T.Group) {
     diamond.rotation.z = PI / 4
   }
 
-  // Clean customer reception & checkout counter (flower arranging moved to the outdoor garden workbench)
+  counterArch(p)
+  floristBouquet(p, -0.63, 1, 2.04, 5, 'rose', 0.56)
+  floristBouquet(p, 1.21, 1, 1.71, 4, 'pink', 0.43)
+  for (const side of [-1, 1]) {
+    const basket = group(p, side * 1.88, 2.13, 2.13)
+    for (const offset of [-0.15, 0.15])
+      bar(basket, brass, V(offset, 0.15, 0), V(-side * 0.15, 1.09, 0), 0.006)
+    cyl(basket, walnut, 0, 0.09, 0, 0.195, 0.18, 0.11)
+    ring(basket, brass, 0, 0.18, 0, 0.194, 0.012)
+    bush(group(basket, 0, 0.16), side < 0 ? 'pink' : 'rose', 9, 0.218, 0.32, 1)
+    ivy(basket, 0, 0.17, 0.17, 0.48, 4)
+  }
+  ribbonTools(group(p, 0.84, 1, 2.12))
 }
 
-function buildCurvedApothecaryShelf(p: T.Group, scene: T.Scene) {
+function buildCurvedApothecaryShelf(p: T.Group, scene: T.Group) {
   // Curved apothecary display shelf hugging the west circular wall (theta in [226 deg, 256 deg], r = 3.74)
   const shelfR = 3.74
   const startDeg = 226
@@ -1463,10 +1602,11 @@ function buildCurvedApothecaryShelf(p: T.Group, scene: T.Scene) {
       box(bay, oak, 0, y + 0.006, 0.32, chord + 0.02, 0.055, 0.024)
     }
 
-    // Lower 2 tiers stocked with porcelain vases
+    // The lower tier carries spare vases, the middle one holds ready-made bouquets.
     for (let tier = 0; tier < 2; tier++) {
       const vg = group(bay, 0, 0.276 + tier * 0.705, 0)
-      vase(vg, (segIdx + tier) % 3).scale.setScalar(0.64 + (segIdx % 2) * 0.09)
+      if (tier) floristBouquet(vg, 0, 0, 0, 3 + segIdx, ['hydra', 'rose', 'daisy'][segIdx], 0.34)
+      else vase(vg, segIdx).scale.setScalar(0.64 + (segIdx % 2) * 0.09)
     }
 
     // Top tier stocked with apothecary bottles & potted herbs
@@ -1534,7 +1674,9 @@ function details(p: T.Group) {
 }
 
 export async function shop(scene: T.Scene) {
-  const p = group(scene)
+  const house = group(scene, 0, 0, shopZ(0))
+  house.rotation.y = PI
+  const p = group(house)
 
   // 1. Radial Oak Floor & Central Floral Compass Stone Mosaic
   buildRadialFloorAndMosaic(p)
@@ -1553,7 +1695,7 @@ export async function shop(scene: T.Scene) {
     box(post, oak, 0, WALL_H - 0.12, 0, 0.26, 0.12, 0.32, true)
   }
 
-  // Bay 0 (0 deg, [-15..+15]): Front Spatial Portal Archway framing createSpatialPortal(scene)
+  // Bay 0 opens directly onto the front lawn.
   buildArchway(p, 0, 30 * DEG, 2.02, 3.04, false, true)
 
   // Bay 1 (30 deg, [15..45]): Front-East Mullioned Cottage Window
@@ -1598,7 +1740,6 @@ export async function shop(scene: T.Scene) {
     [176, 'daisy'],
     [205, 'lav'],
     [68, 'rose'],
-    [346, 'tulip'],
   ] as const) {
     const [px, pz] = polar(rotunda.outerR + 0.42, deg * DEG)
     pot(p, px, 0, pz, fId, 0.62, '#ad5737')
@@ -1637,30 +1778,19 @@ export async function shop(scene: T.Scene) {
     }
   }
 
-  // Interior decorative potted flowers on low wooden plinths near the east curve
-  for (const [deg, fId, glazeCol, h] of [
-    [108, 'sun', '~#508873', 0.68],
-    [132, 'baby', '~#fff2cc', 0.84],
-  ] as const) {
-    const [px, pz] = polar(rotunda.innerR - 0.56, deg * DEG)
-    const base = group(p, px, 0, pz)
-    base.rotation.y = deg * DEG + PI
-    box(base, walnut, 0, h * 0.5, 0, 0.56, h - 0.06, 0.56, true)
-    for (const y of [0.038, h - 0.038]) box(base, oak, 0, y, 0, 0.64, 0.074, 0.64, true)
-    box(base, brass, 0, h - 0.1, 0, 0.58, 0.014, 0.58, true)
-    pot(base, 0, h, 0, fId, 0.74, glazeCol)
-  }
+  const cabinet = wrappingStation(p)
+  pot(cabinet, -0.71, 0, 0, 'sun', 0.67)
+  pot(cabinet, 0.76, 0, 0, 'baby', 0.61, '~#fff2cc')
+  apothecaryBottle(cabinet, 0.47, 0, 0.1, '~#c47c2b', 0.9)
 
   // 6. Sleeping Calico Cat curled on the curved south-west panoramic bay windowsill
-  const cat = sleepingCat(scene)
+  const cat = sleepingCat(house)
 
   // 7. Curved Crescent Florist Counter & Curved Apothecary Display Shelf
   buildCrescentCounter(p)
-  const display = buildCurvedApothecaryShelf(p, scene)
+  cutFlowerDisplays(p)
+  const display = buildCurvedApothecaryShelf(p, house)
   details(p)
-
-  // 8. Spatial Magic Portal Door mounted cleanly in the Front Archway (z = 8.25)
-  const portal = createSpatialPortal(scene)
 
   // Inspect real mesh extents before instancing discards the local hierarchy.
   if (import.meta.env.DEV) {
@@ -1684,5 +1814,5 @@ export async function shop(scene: T.Scene) {
     const { id, h } = o.userData.planter
     planters.push(prepareBush(o.parent, o, id, h, true))
   })
-  return { cat, display, interior: p, portal, planters }
+  return { cat, display, interior: house, planters }
 }

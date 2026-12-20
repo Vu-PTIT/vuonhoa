@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { PI, TAU, group, obj, box, cyl, orb, ring, tube, brass, dark } from './shapes'
 import { ivy } from './craft'
-import { rotunda } from './plan'
+import { gate, ground } from './plan'
 
 export interface SpatialPortal {
   group: T.Group
@@ -219,9 +219,8 @@ function buildAstrolabeRing(
 }
 
 export function createSpatialPortal(scene: T.Scene): SpatialPortal {
-  // Positioned at (0, 0, rotunda.portalZ) = (0, 0, 8.25)
-  // Local -Z faces INSIDE the rotunda (toward counter & player); local +Z faces OUTSIDE.
-  const root = group(scene, rotunda.cx, 0, rotunda.portalZ)
+  const root = group(scene, gate.x, ground(gate.x, gate.z), gate.z)
+  root.rotation.y = Math.PI
   root.name = 'spatial-portal'
 
   const currentCore = REALMS[0].core.clone()

@@ -1,0 +1,736 @@
+#guide {
+  display: flex;
+  align-items: flex-start;
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  border-left: 2px solid var(--brass);
+  color: var(--mist);
+  position: fixed;
+  width: 245px;
+}
+#guide .disc {
+  padding: 12px;
+}
+#guide button:first-child {
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  gap: 4px;
+  padding: 10px 0 10px 12px;
+  white-space: normal;
+  font:
+    13px/1.4 'Segoe UI',
+    sans-serif;
+  flex: 1;
+}
+#guide b {
+  color: var(--brass);
+}
+#guide button:hover {
+  background: #fff2ca1a;
+}
+#guide svg {
+  width: 16px;
+  height: 16px;
+}
+.order-row .over {
+  color: #9a3a25;
+}
+.order-row small {
+  display: block;
+  color: inherit;
+  font-size: 12px;
+}
+.order-row b {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The desktop panels and phone tray share the outdoor HUD palette. */
+#hud[data-bench] {
+  --inset: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --top: max(9px, env(safe-area-inset-top));
+}
+#studioBar,
+#basket {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--mist);
+  background: var(--glass);
+  box-shadow:
+    inset 0 1px var(--line),
+    inset 0 -1px var(--line),
+    var(--shadow);
+  border-radius: 2px;
+  backdrop-filter: blur(10px);
+}
+#studioBar {
+  top: var(--top);
+  padding: 0 4px;
+  gap: 0;
+}
+#hud #studioBar button {
+  height: 42px;
+  padding: 0 13px;
+  font-size: 13px;
+  gap: 6px;
+}
+#hud #studioBar button[aria-expanded='true'],
+#hud #studioBar button[aria-expanded='true'] svg {
+  color: var(--brass);
+}
+#studioBar button:nth-child(4) {
+  border-left: 1px solid #fff3;
+}
+#hud .exitBench {
+  position: fixed;
+  top: var(--top);
+  right: var(--inset);
+  width: 42px;
+  padding: 0;
+  height: 42px;
+  background: var(--glass);
+  color: var(--brass);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow);
+  border-radius: 2px;
+  z-index: 3;
+}
+#hud .exitBench:hover {
+  background: #324557;
+}
+#hud .exitBench svg {
+  width: 19px;
+  height: 19px;
+}
+#arrange[hidden] {
+  display: none;
+}
+#arrange {
+  top: calc(var(--top) + 50px);
+  left: var(--inset);
+  z-index: 3;
+  width: 204px;
+  display: grid;
+  padding: 8px 13px 14px;
+  gap: 7px;
+  font-size: 13px;
+  max-height: calc(100dvh - var(--top) - 65px);
+  overflow: auto;
+}
+.vessel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+#doneAdjust {
+  padding: 6px;
+}
+#arrange :is(select, .trim) {
+  background: #fffdf4;
+  color: var(--ink);
+  border: 1px solid #c7b998;
+  font-size: 13px;
+  padding: 8px;
+  width: 100%;
+}
+#arrange svg {
+  width: 17px;
+  height: 17px;
+}
+.tuning {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #c7b998;
+}
+.tuning input {
+  min-width: 0;
+  height: 22px;
+}
+#basket {
+  bottom: max(9px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: min(550px, 100vw - 2 * var(--inset));
+  padding: 2px 8px 6px;
+  column-gap: 7px;
+}
+#basket button {
+  padding: 0 7px;
+  height: 35px;
+  font:
+    500 13px 'Segoe UI',
+    sans-serif;
+}
+#basket button:hover:not(:disabled) {
+  background-color: #fff1cd18;
+}
+#basket svg {
+  width: 17px;
+  height: 17px;
+}
+#basket .filters,
+#basket .browse,
+.pages:not([hidden]) {
+  display: flex;
+  align-items: center;
+}
+#basket .filters {
+  gap: 2px;
+}
+#basket .filters strong {
+  font: bold 16px 'Times New Roman';
+  padding: 0 6px;
+  color: var(--brass);
+}
+#basket button[aria-pressed='true'] {
+  color: var(--brass);
+  background: linear-gradient(0deg, #f2c9812e, transparent 90%);
+  box-shadow: inset 0 -1px var(--brass);
+  border-radius: 0;
+}
+#basket .browse {
+  justify-content: center;
+}
+.pages {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pages button:first-child svg {
+  transform: rotate(180deg);
+}
+#basket .filters:has([data-filter='order'][aria-pressed='true']) + .browse {
+  display: none;
+}
+#basket #orderNote {
+  grid-column: 1/-1;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  height: auto;
+  min-height: 32px;
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid #fff3;
+}
+#orderNote strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--brass);
+}
+#orderNote strong svg, .orderMeter {
+  display: none;
+}
+#orderNote strong b {
+  margin-left: auto;
+  font: 600 0.9em "Segoe UI", sans-serif;
+}
+#orderNote span b {
+  color: var(--brass);
+}
+#orderNote .met b {
+  color: #c7eda3;
+}
+#orderNote .over b, #orderNote .over:not(:has(b)) {
+  color: #ffb6a2;
+}
+#basket #foldTray {
+  grid-column: 3;
+  color: var(--brass);
+}
+#foldTray svg {
+  transform: rotate(90deg);
+}
+#foldTray span {
+  display: none;
+}
+#basket.folded {
+  width: fit-content;
+  padding: 0 5px;
+  display: flex;
+  max-width: calc(100vw - 2 * var(--inset));
+}
+#basket.folded :is(.filters, .browse, .items) {
+  display: none;
+}
+#basket.folded #orderNote {
+  border: 0;
+}
+#basket.folded #orderNote span {
+  display: none;
+}
+#basket.folded #foldTray span {
+  display: inline;
+}
+#basket.folded #foldTray svg {
+  transform: rotate(-90deg);
+}
+#basket .items {
+  display: flex;
+  grid-column: 1/-1;
+  justify-content: center;
+  gap: 3px;
+  padding-top: 4px;
+}
+#basket .items button {
+  flex: 1;
+  max-width: 126px;
+  min-width: 0;
+  height: auto;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px;
+  touch-action: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+#basket .tile {
+  mix-blend-mode: normal;
+  width: 42px;
+  height: 42px;
+  background-color: #faf0d3;
+  box-shadow: 0 0 0 1px #dfbd7a88;
+}
+#basket .items b {
+  position: absolute;
+  top: 1px;
+  left: calc(50% + 9px);
+  background: #ffe1a4;
+  color: #16283a;
+  border: 1px solid #182638;
+  padding: 1px 4px;
+  font-size: 11px;
+  border-radius: 2px;
+}
+#basket .items p {
+  margin: 8px;
+  font-size: 13px;
+}
+#hud[data-bench='phone'] {
+  --exit-width: clamp(42px, 13vw, 54px);
+  @media (max-width: 720px) and (orientation: portrait) {
+    #basket:not(.folded):has([data-filter='order'][aria-pressed='true']) {
+      width: min(415px, 100vw - 2 * var(--inset));
+    }
+    #basket:has([data-filter='order'][aria-pressed='true']) .filters {
+      flex-direction: column;
+      align-items: stretch;
+      grid-row: 2;
+    }
+    #basket:has([data-filter='order'][aria-pressed='true']) .items {
+      grid-row: 2;
+      grid-column: 2;
+      padding-top: 0;
+    }
+    #basket:has([data-filter='order'][aria-pressed='true']) #foldTray {
+      grid-row: 2;
+    }
+  }
+
+  .exitBench {
+    width: var(--exit-width);
+    height: 48px;
+    padding: 0;
+    flex-direction: column;
+    font-size: 11px;
+    gap: 3px;
+  }
+  #studioBar {
+    width: min(412px, 100vw - 2 * var(--inset) - var(--exit-width) - 5px);
+    left: calc(50% - var(--exit-width) / 2 - 2.5px);
+    padding: 0;
+  }
+  #studioBar button {
+    flex: 1;
+    flex-direction: column;
+    height: 48px;
+    gap: 3px;
+    padding: 0 1px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  #studioBar svg {
+    width: 18px;
+    height: 18px;
+  }
+  #basket {
+    padding: 1px 4px 5px;
+    column-gap: 3px;
+    max-width: 436px;
+  }
+  #basket button {
+    font-size: 12px;
+    padding: 0 5px;
+    min-height: 36px;
+  }
+  #basket .pages button {
+    padding: 0 4px;
+  }
+  #basket #orderNote {
+    font-size: 11px;
+    gap: 2px 8px;
+    min-height: 28px;
+    padding: 4px 0;
+  }
+  #basket .items {
+    padding-top: 3px;
+  }
+  #basket .items button {
+    font-size: 11px;
+    padding: 2px;
+  }
+  #basket .tile {
+    width: 37px;
+    height: 37px;
+  }
+  #arrange {
+    top: calc(var(--top) + 54px);
+  }
+  .vessel small {
+    display: none;
+  }
+  @media (max-width: 720px) and (orientation: portrait) {
+    #arrange {
+      width: min(436px, 100vw - 2 * var(--inset));
+      left: 50%;
+      transform: translateX(-50%);
+      grid-template-columns: 1fr 1fr;
+      padding: 9px 12px;
+    }
+    .vessel {
+      display: contents;
+    }
+    .vessel label {
+      display: none;
+    }
+    #doneAdjust {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+    }
+    #arrange select {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .tuning {
+      grid-column: 1/-1;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: center;
+    }
+    .tuning label {
+      min-width: 0;
+      font-size: 12px;
+    }
+    .tuning strong {
+      display: none;
+    }
+    #arrange .trim {
+      font-size: 11px;
+      gap: 3px;
+      padding: 9px 2px;
+    }
+  }
+  @media (max-width: 365px) {
+    #basket button {
+      padding-inline: 3px;
+      font-size: 11px;
+    }
+    #basket .browse {
+      gap: 1px;
+    }
+    #studioBar button {
+      font-size: 10px;
+    }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #studioBar {
+      width: min(374px, 100vw - 184px - 2 * var(--inset) - var(--exit-width));
+      right: calc(var(--inset) + var(--exit-width) + 5px);
+      left: auto;
+      transform: none;
+    }
+    #basket:not(.folded) {
+      width: 173px;
+      left: var(--inset);
+      transform: none;
+      top: var(--top);
+      bottom: auto;
+      max-height: calc(100dvh - var(--top) - 8px);
+      overflow: auto;
+      grid-template-columns: 1fr auto;
+    }
+    #basket .filters {
+      grid-row: 1;
+      grid-column: 1;
+    }
+    #basket #foldTray {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    #basket .browse {
+      grid-column: 1/-1;
+    }
+    #basket .items {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #basket .items p {
+      grid-column: 1/-1;
+    }
+    #basket.folded {
+      left: var(--inset);
+      transform: none;
+    }
+    #arrange {
+      right: var(--inset);
+      left: auto;
+    }
+  }
+}
+#hud[data-bench='desktop'] {
+  --inset: clamp(12px, 1.6vw, 26px);
+  --top: var(--inset);
+  --glass: linear-gradient(115deg, #172736e8, #19293cda);
+  --side: clamp(142px, min(24vw, max(174px, 18vw)), 236px);
+  #adjust,
+  #doneAdjust,
+  #foldTray {
+    display: none;
+  }
+  #studioBar {
+    left: auto;
+    right: var(--inset);
+    top: auto;
+    bottom: var(--inset);
+    transform: none;
+    width: max(var(--side), 188px);
+    padding: 3px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  #studioBar button {
+    height: 53px;
+    padding: 4px 2px;
+    flex-direction: column;
+    font-size: 12px;
+    gap: 4px;
+    border: 0;
+  }
+
+  #basket,
+  #arrange {
+    top: calc(var(--top) + 56px);
+    width: var(--side);
+    bottom: auto;
+    padding: 13px;
+    max-height: calc(100dvh - var(--top) * 2 - 56px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #a39169 #19293c;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    color: var(--mist);
+    background: var(--glass);
+    box-shadow:
+      inset 0 1px var(--line),
+      inset 0 -1px var(--line),
+      var(--shadow);
+    border: 0;
+    border-radius: 2px;
+    backdrop-filter: blur(12px);
+  }
+  #basket {
+    left: var(--inset);
+    transform: none;
+  }
+  #arrange {
+    left: auto;
+    right: var(--inset);
+    max-height: calc(100dvh - var(--top) * 3 - 115px);
+  }
+  #basket #orderNote {
+    display: grid;
+    justify-content: stretch;
+    text-align: left;
+    gap: 5px;
+    white-space: normal;
+    padding: 0 0 10px;
+  }
+  #basket #orderNote strong svg {
+    display: block;
+    color: var(--brass);
+  }
+  #basket #orderNote strong {
+    color: var(--mist);
+    font-size: 15px;
+  }
+  #basket #orderNote .orderMeter {
+    display: block;
+    height: 3px;
+    margin: 3px 0;
+    background: linear-gradient(to right, var(--brass) var(--progress), #ffffff30 var(--progress));
+  }
+  #basket #orderNote:hover {
+    background: transparent;
+  }
+  #basket #orderNote .over:not(:has(b)) {
+    justify-content: center;
+    font-size: 12px;
+    padding-top: 3px;
+  }
+  #basket #orderNote span {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #basket #orderNote b {
+    white-space: nowrap;
+  }
+  #basket .filters button {
+    flex: 1;
+    padding: 0 3px;
+  }
+  #basket .filters strong,
+  .vessel label,
+  #orderNote strong {
+    font:
+      bold 17px 'Times New Roman',
+      serif;
+    color: var(--brass);
+  }
+  #basket .items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #basket .items button {
+    padding: 6px 2px;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+  }
+  #basket .items button:hover:not(:disabled) {
+    border-color: var(--line);
+    background: #fff2cb16;
+  }
+  #basket .items p {
+    grid-column: 1/-1;
+  }
+  #basket .tile {
+    width: 48px;
+    height: 48px;
+  }
+  #basket .items b {
+    left: auto;
+    right: 3px;
+    top: 3px;
+  }
+  #basket .pages button {
+    padding: 0 3px;
+  }
+  #arrange :is(select, button, .trim) {
+    font-size: 12px;
+    color: var(--mist);
+    padding: 9px 4px;
+    background: #fff1ce0b;
+    border: 1px solid #ffebb35c;
+    gap: 4px;
+  }
+  #arrange select {
+    font-size: 14px;
+    color-scheme: dark;
+  }
+  #arrange option {
+    background: #19293c;
+  }
+  #arrange button:hover {
+    background: #fff1cd18;
+  }
+  .vessel small {
+    font-weight: 400;
+    color: var(--mist);
+  }
+  .stemTools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .tuning {
+    border-color: var(--line);
+  }
+  .tuning strong,
+  #arrange svg {
+    color: var(--brass);
+  }
+  .tuning input {
+    accent-color: var(--brass);
+  }
+  @media (max-width: 1000px) {
+    #basket,
+    #arrange {
+      padding: 9px;
+      gap: 7px;
+    }
+    #basket .filters button {
+      font-size: 12px;
+    }
+    #arrange .stemTools button {
+      font-size: 11px;
+    }
+    #basket .tile {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  @media (max-width: 720px) {
+    #basket,
+    #arrange {
+      padding: 7px;
+    }
+    #basket .filters button {
+      font-size: 11px;
+      padding-inline: 1px;
+    }
+    #basket .filters:not(:has([data-filter='order'][aria-pressed='true'])) + .browse {
+      display: grid;
+      gap: 0;
+    }
+    #basket .pages {
+      justify-content: space-between;
+    }
+    #basket .pages button {
+      padding: 0 8px;
+    }
+    #basket .items button {
+      font-size: 11px;
+      padding: 4px 0;
+    }
+    #arrange .stemTools button {
+      flex-direction: column;
+      gap: 3px;
+    }
+    #arrange select {
+      min-width: 0;
+      font-size: 12px;
+    }
+    #arrange .vessel {
+      flex-wrap: wrap;
+      gap: 2px;
+    }
+    #studioBar {
+      width: var(--side);
+    }
+    #studioBar button {
+      font-size: 10px;
+      letter-spacing: 0;
+    }
+  }
+}

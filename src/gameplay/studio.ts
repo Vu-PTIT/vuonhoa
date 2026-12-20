@@ -90,7 +90,14 @@ export function thumbnails() {
   renderer.setPixelRatio(1)
   renderer.setSize(1280, 1024, false)
   renderer.render(scene, cam)
-  document.documentElement.style.setProperty('--tiles', 'url(' + renderer.domElement.toDataURL() + ')')
+  // Keep the shared atlas out of the computed style of every basket tile.
+  renderer.domElement.toBlob((atlas) => {
+    if (atlas)
+      document.documentElement.style.setProperty(
+        '--tiles',
+        'url(' + URL.createObjectURL(atlas) + ')',
+      )
+  })
   renderer.toneMapping = prevTone
   renderer.toneMappingExposure = prevExp
   renderer.setClearColor(color, alpha)
@@ -112,6 +119,32 @@ export function release(root: T.Group) {
     }
   })
   root.clear()
+}
+// Fold low leaves into the mouth of the vessel. The flower head, its handle
+// and the saved stem coordinates stay in place when switching containers.
+function tuckLeaves(branch: T.Group, type: number) {
+  if (type === 7) return
+  const leaves = branch.getObjectByName('stem-foliage') as T.Mesh
+  const geo = leaves.geometry
+  const p = geo.attributes.position
+  const inv = branch.quaternion.clone().invert()
+  const v = V()
+  const wrapped = type >= 3
+  const lip = wrapped ? 0.18 : 0.056
+  const radius = wrapped ? 0.31 : [0.137, 0.122, 0.17][type]
+  let changed = false
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyQuaternion(branch.quaternion)
+    if (v.y > lip + 0.09) continue
+    const span = Math.hypot(v.x, v.z)
+    const limit = radius + (wrapped ? 0.48 * v.y : 0) + Math.max(0, v.y - lip) * 5
+    if (span <= limit) continue
+    const scale = Math.max(0.05, limit) / span
+    v.set(v.x * scale, v.y, v.z * scale).applyQuaternion(inv)
+    p.setXYZ(i, v.x, v.y, v.z)
+    changed = true
+  }
+  if (changed) geo.computeVertexNormals()
 }
 export function fill(root: T.Group, data: Bouquet3DData, lod: number) {
   release(root)
@@ -142,6 +175,7 @@ export function fill(root: T.Group, data: Bouquet3DData, lod: number) {
   const blooms: { mesh: T.Mesh; pt: T.Vector3; radius: number }[] = []
   data.stems.forEach((c, i) => {
     const b = florist(neck, c.speciesId, pts[i], lod, c.twistRad, i)
+    tuckLeaves(b, +data.containerId)
     b.getObjectByName('stem-foliage')!.visible = !c.leavesRemoved
     const headGeo = head(c.speciesId, lod)
     let bloomMesh: T.Mesh | null = null
@@ -187,9 +221,7 @@ export function fill(root: T.Group, data: Bouquet3DData, lod: number) {
       }
       if (candidates.length === 0) continue
       candidates.sort((a, b) => a.gap - b.gap)
-      const neighborRefs = candidates
-        .slice(0, MAX_BOUQUET_NEIGHBORS)
-        .map(({ idx }) => blooms[idx])
+      const neighborRefs = candidates.slice(0, MAX_BOUQUET_NEIGHBORS).map(({ idx }) => blooms[idx])
 
       const poolSlot = lod === 0 ? i : 64 + shelfSlot * 24 + (i % 24)
       const bloomMat = getBloomMaterial(poolSlot)

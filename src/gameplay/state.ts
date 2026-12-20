@@ -21,7 +21,11 @@ export const orders: Order[] = [
     'Phòng đọc mới mở cần một bình hoa thật dịu, như mây và trời xanh.',
     { hydra: 2, daisy: 3 },
   ],
-  ['Anh Sơn', 'Mẹ anh thích cẩm chướng hồng. Thêm vài ngọn dương xỉ nữa nhé.', { pink: 4, fern: 2 }],
+  [
+    'Anh Sơn',
+    'Mẹ anh thích cẩm chướng hồng. Thêm vài ngọn dương xỉ nữa nhé.',
+    { pink: 4, fern: 2 },
+  ],
   [
     'Cô Liên',
     'Mình gửi bạn cũ một chút hương đồng sau bao năm xa làng.',
@@ -45,7 +49,9 @@ for (let i = 0; i < flowers.length; i += 4) {
   const guest = ['Cô Cúc', 'Chú Bình', 'Chị Hạnh', 'Bác Đào', 'Anh Minh'][(i / 4) % 5]
   orders.push([
     guest,
-    'Cho mình một bình có ' + a.nameVi.toLowerCase() + ' làm điểm nhấn. Kết hợp với ba loại này nhé.',
+    'Cho mình một bình có ' +
+      a.nameVi.toLowerCase() +
+      ' làm điểm nhấn. Kết hợp với ba loại này nhé.',
     { [a.id]: 2, [b.id]: 1, [c.id]: 1, [d.id]: 1 },
   ])
 }
@@ -53,11 +59,13 @@ export type Bed = { left: number; ready: number }
 interface Game {
   day: number
   phase: number
+  phaseSeconds: number
   gold: number
   water: number
   food: number
   order: number
   accepted: boolean
+  guide: boolean
   errand: ErrandState
   stock: Record<string, number>
   beds: Record<string, Bed>
@@ -142,12 +150,14 @@ export function fresh(): Game {
   return {
     day: 1,
     phase: 0,
+    phaseSeconds: 0,
     gold: 80,
     water: 0,
     food: 3,
     angle: 0,
     order: 0,
     accepted: false,
+    guide: true,
     errand: newErrand(),
     draft,
     shelf: [],
@@ -159,7 +169,9 @@ export function fresh(): Game {
 }
 let db: IDBDatabase | undefined
 function upgrade(s: Game): Game {
+  s.phaseSeconds ??= 0
   s.errand ??= newErrand()
+  s.guide ??= s.order === 0
   for (const f of flowers) {
     s.stock[f.id] ??= 0
     s.beds[f.id] ??= { left: 5, ready: 0 }
@@ -194,24 +206,33 @@ export function save(s: Game) {
   // Begin committing immediately, even when a navigation follows the action.
   tx.commit?.()
 }
-export function requirements(s: Game) {
+export function orderProgress(s: Game) {
   const need = orders[s.order % orders.length][2]
-  return Object.entries(need).map(([id, n]) => ({
+  const counts = new Map<string, number>()
+  for (const { speciesId } of s.draft.stems) counts.set(speciesId, (counts.get(speciesId) ?? 0) + 1)
+  const items = Object.entries(need).map(([id, n]) => ({
     id,
     n,
-    have: s.draft.stems.filter((c) => c.speciesId === id).length,
+    have: counts.get(id) ?? 0,
   }))
+  const total = items.reduce((sum, item) => sum + item.n, 0)
+  const matched = items.reduce((sum, item) => sum + Math.min(item.have, item.n), 0)
+  const extra = s.draft.stems.length - matched
+  const missing = items.find(({ id, n, have }) => have + s.stock[id] < n)
+  const other = [...counts].filter(([id]) => !need[id])
+  const reward = 42 + Math.min(24, total * 2)
+  return { items, total, missing, extra, other, reward, ready: matched === total && !extra }
 }
 export function deliver(s: Game) {
-  if (!s.accepted || !s.draft.stems.length) return 0
-  const bonus = requirements(s).every((a) => a.have >= a.n)
-  const gold = 12 + Math.min(24, s.draft.stems.length * 2) + (bonus ? 30 : 0)
-  s.gold += gold
+  const { ready, reward } = orderProgress(s)
+  if (!s.accepted || !ready) return 0
+  s.gold += reward
+  s.guide = false
   s.accepted = false
   s.order++
   s.draft = empty()
   s.angle = 0
-  return gold
+  return reward
 }
 export function regrow(s: Game) {
   let changed = false

@@ -19,25 +19,25 @@ Mở địa chỉ do Vite in ra. Khi mở game, bạn đứng giữa đồng hoa
 
 - Dùng **W A S D** để di chuyển, giữ **Shift** để chạy. Kéo chuột hoặc dùng phím mũi tên để nhìn. Nhấn **F** để bật chế độ nhìn theo chuột khi trình duyệt hỗ trợ, **Esc** để thả chuột.
 - Đưa tâm ngắm vào vật thể và nhấn **E**, hoặc nhấp trực tiếp vào khóm hoa, giếng, kệ hay bàn cắm. Trên điện thoại dùng cần bên trái, vuốt để nhìn và chạm vào lời nhắc để tương tác.
-- Đi vòng bên phải quầy để qua cửa sau. Các nút chuyển khu vẫn dùng được khi cần tới nhanh. Bàn cắm có camera riêng để xoay bình và kéo từng cành.
+- Đi theo đường đá từ vườn qua cửa chính vào thẳng quầy. Bàn cắm nằm ngoài vườn bên trái khi nhìn vào tiệm. Chạm bàn hoặc chọn **Bản đồ → Bàn cắm**. Dùng **× Thoát** hoặc **Esc** để quay lại đúng vị trí cũ và giữ bình đang cắm.
 - **Bản đồ** đánh số 1–80 theo đúng tài liệu. Chọn một số để đến khóm hoa. **Sổ tay** tìm được cả tên không dấu, tên tiếng Anh và tên khoa học. Bốn khu lần lượt là Vườn hương (1–20), Vườn nắng (21–40), Vườn gió (41–60), Vườn nhiệt đới (61–80).
 - Tất cả các khóm hoa có thể thu hoạch ngay. 68 loài mới bắt đầu với giỏ rỗng. Tiến trình cũ được bổ sung các khóm hoa còn thiếu khi mở lại với cùng địa chỉ và cùng hồ sơ trình duyệt.
 
 ## Nhiệm vụ ngoài vườn và các con vật
 
-Chị Mận, Ông Lâm và Em Bông lần lượt đi đến lối giữa đồng hoa. Đưa tâm ngắm vào người đang vẫy tay rồi nhấn **E**, hoặc chạm vào nhân vật hay bảng tên. Chọn **Nhận nhiệm vụ**. Có sáu việc luân phiên, gồm cắt đúng loài, tưới, bón phân và chào một con vật. Chỉ những hành động thành công sau khi nhận việc mới tính vào tiến độ. Bạn giữ lại các cành đã cắt.
+Chị Mận, Ông Lâm và Em Bông lần lượt đi dạo quanh vườn và dừng khi bạn đến gần. Đưa tâm ngắm vào người đang vẫy tay rồi nhấn **E**, hoặc chạm vào nhân vật hay bảng tên. Chọn **Nhận nhiệm vụ**. Có sáu việc luân phiên, gồm cắt đúng loài, tưới, bón phân và chào một con vật. Chỉ những hành động thành công sau khi nhận việc mới tính vào tiến độ. Bạn giữ lại các cành đã cắt.
 
-Mở **Nhiệm vụ** (biểu tượng lá cờ) để xem tiến độ. Sau khi làm xong, chọn **Gặp…** nếu đang ở xa, rồi trò chuyện với người giao việc để nhận xu. Người kế tiếp đến sau khi người trước rời đi. Nhiệm vụ được lưu riêng với đơn hoa trong tiệm.
+Mở **Nhiệm vụ** (biểu tượng lá cờ) để xem tiến độ. Chọn **Gặp…** nếu đang ở xa để đến chỗ người giao việc khi cần nhận việc hoặc nhận xu. Người kế tiếp xuất hiện ở cổng phía bắc khi người trước đi về. Nhiệm vụ được lưu riêng với đơn hoa trong tiệm.
 
 Ngoài vườn có 5 mèo, 5 chó, 8 thỏ và 10 chim. Mỗi con tự đi lại và nghỉ ngơi. Mèo rửa mặt, chó đánh hơi, thỏ gặm cỏ và chim sà xuống kiếm ăn. Đến gần rồi chạm hoặc ngắm và nhấn **E** để chào. Nếu chim đang bay, hãy đợi chúng đậu xuống.
 
 ## Một ngày trong tiệm
 
-1. Mở **Đơn hoa** để xem thư. Có 32 yêu cầu luân phiên. Đơn nào cũng có thể giao nếu trong bình có hoa. Đúng yêu cầu được thưởng thêm 30 xu.
+1. Khách đi từ **Bản đồ → Cổng vườn** đến quầy qua cửa chính. Chạm tên khách hoặc mở **Đơn hoa** để xem thư và nhận đơn. Có 32 đơn luân phiên. Hướng dẫn tự hiện trong đơn đầu tiên. Dùng dấu × để bỏ qua hoặc vào **Cài đặt → Hướng dẫn làm đơn hoa** để mở lại.
 2. Ở **Đồng hoa**, bấm trực tiếp lên khóm hoa để cắt một cành. **Sổ tay** giúp tìm đúng loài. Kéo nền để đổi góc nhìn, lăn chuột để thu phóng.
 3. Chạm vào giếng để múc ba lượt nước. Chọn **Tưới** và bấm khóm vừa cắt. Hoa sẽ tự nở sau 22–44 giây hoặc khi sang sáng hôm sau. Chọn **Bón** khi khóm đã được tưới để nhận sáu cành ngay. Mua thêm phân ở biểu tượng bao phân phía trên.
-4. Ở **Bàn cắm**, nhấn hoặc kéo cành từ giỏ. Kéo bông để di chuyển, kéo nền để xoay bàn. Chọn cành để chỉnh độ dài và góc xoay. Có thể cất lại các cành mẫu vào giỏ, đổi bình hoặc giấy gói, tải ảnh PNG đóng dấu Sớm Mai.
-5. Khi đã nhận đơn, chọn **Giao hoa** rồi xác nhận. Hoặc dùng **Trưng kệ** để giữ lại tác phẩm. Kệ có hai chỗ. Từ **Kệ hoa** có thể bán hoặc đổi tác phẩm trên kệ với bình đang cắm.
+4. Khi vào **Bàn cắm**, phần hướng dẫn tự ẩn. Nếu đã nhận đơn, **Theo đơn** chỉ hiện những loại khách cần. Chọn **Trong giỏ** để tìm hoa theo tên không dấu hoặc lật trang. Số ở góc mỗi ô là số cành còn trong giỏ. Nhấn hoặc kéo cành để cắm. Kéo bông để di chuyển, kéo nền để xoay bàn. Trên máy tính, giỏ hoa nằm bên trái. Bảng bên phải cho phép đổi bình, giấy gói và chỉnh cành đang chọn. Trên điện thoại, bấm **Chỉnh** để mở bảng này và bấm mũi tên bên giỏ để thu gọn. Bấm **Lưu ảnh** để tải ảnh PNG đóng dấu Sớm Mai.
+5. Xem số cành đã cắm và số cần có ở giỏ hoa. Đơn Cô Mai cần đúng 3 cành hồng và 2 cành baby. Chọn **Cất hết** để trả bình mẫu về giỏ, rồi cắm 5 cành theo đơn. Chạm bảng đếm để xem phần thừa, thiếu hoặc tìm khóm cần hái. Chỉ khi đúng từng loại và số cành mới có thể chọn **Giao hoa** và xác nhận. Bạn vẫn có thể **Trưng kệ** bình tự do. Kệ có hai chỗ. Từ **Kệ hoa** có thể bán hoặc đổi tác phẩm trên kệ với bình đang cắm.
 6. Chạm biểu tượng ngày để chuyển sáng, chiều và tối. Nút tùy chỉnh cung cấp ba mức chất lượng. Nếu máy yếu, hãy thử **Gọn nhẹ**.
 
 ## Kiểm tra và đóng gói

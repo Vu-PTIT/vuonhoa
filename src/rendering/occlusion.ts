@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { stones, treeSpots, wellZ, ground } from '../world/plan'
+import { stones, treeSpots, wellX, wellZ, ground } from '../world/plan'
 
 // Store contact, canopy shade, and terrain height in a single world-space field.
 // This keeps the shadows coherent across the custom foliage and stone shaders.
@@ -34,7 +34,7 @@ export function occlusionField() {
     }
   }
   for (const [x, z, r] of stones) occlude(x - 0.15 * r, z + 0.18 * r, r * 1.98, 0, 0.89)
-  occlude(0, wellZ, 2.55, 0, 0.89)
+  occlude(wellX, wellZ, 2.55, 0, 0.89)
   const texture = new T.DataTexture(rgba, n, n)
   texture.magFilter = texture.minFilter = T.LinearFilter
   texture.needsUpdate = true

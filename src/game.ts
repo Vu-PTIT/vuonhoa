@@ -10,18 +10,21 @@ import {
   resize,
   shade,
   setBenchAnchor,
+  warmBench,
 } from './rendering/engine'
 import { garden } from './world/garden'
 import { shop } from './world/shop'
 import { V, group } from './world/shapes'
 import { species, flowers } from './flowers/catalog'
 import { chime } from './core/audio'
-import { go, pan, frame, magnify, stop, feet, inputs } from './core/walk'
+import { go, pan, frame, magnify, stop, feet, inputs, faceGate, faceGuest, resumeWalk } from './core/walk'
 import { studioCamera, OUTDOOR_BENCH_CENTER } from './core/camera'
+import { narrowBench } from './core/benchLayout'
 import { head, leaves, plotLeaves, size } from './flowers/plant'
 import { fieldStem } from './flowers/stems'
 import { sprout, sway } from './flowers/sway'
-import { plots, quarters, wellZ, inRotunda, outdoorBench, randomMeadowSpot } from './world/plan'
+import { plots, quarters, wellX, wellZ, toolsOrigin, inRotunda, outdoorBench, randomMeadowSpot, gate, shopZ } from './world/plan'
+import { createSpatialPortal } from './world/portal'
 import { createVisitorSystem } from './world/visitors'
 import { gardenGuests } from './world/gardenGuests'
 import { createAnimals } from './world/animals'
@@ -47,33 +50,59 @@ import {
 import './ui/game.css'
 import './ui/walk.css'
 import './ui/atelier.css'
+import './ui/orders.css'
 
 export async function game() {
   const [s, shop3] = await Promise.all([load(), shop(scene)])
   const yard = garden(scene)
-  const guests = gardenGuests(yard.landscape, s.errand)
+  const scenery: T.LOD[] = []
+  yard.landscape.traverse((o) => {
+    if (o instanceof T.LOD && o.autoUpdate) scenery.push(o)
+  })
+  function setStudioView(active: boolean) {
+    document.body.classList.toggle('bench', active)
+    shop3.interior.visible = !active
+    // The lens blurs the landscape behind the table. Only the vase needs close-up detail.
+    for (const lod of scenery) {
+      lod.autoUpdate = !active
+      if (active) {
+        const far = lod.levels.at(-1)?.object
+        for (const { object } of lod.levels) object.visible = object === far
+      }
+    }
+  }
+  const portal = createSpatialPortal(scene)
+  const guests = gardenGuests(yard.landscape, s.errand, portal)
   const animals = createAnimals(yard.landscape)
   const guestTag = document.createElement('button')
   guestTag.className = 'marker guest'
   guestTag.hidden = true
   guestTag.dataset.act = 'guest'
   document.body.append(guestTag)
+  const customerTag = document.createElement('button')
+  customerTag.className = 'marker customer'
+  customerTag.dataset.act = 'customer'
+  customerTag.hidden = true
+  document.body.append(customerTag)
   const tagPoint = V()
   function nearbyGuest() {
     const pos = guests.center()
-    return outside() && pos && Math.hypot(pos.x - feet.x, pos.z - feet.z) < 4.2
+    return outside() && Math.hypot(pos.x - feet.x, pos.z - feet.z) < 4.2
   }
-  function guestMarker() {
-    const pos = guests.center()
-    guestTag.hidden = true
-    if (!outside() || !pos || pos.distanceTo(feet) > 9 || blocked()) return
+  function showTag(tag: HTMLButtonElement, pos: T.Vector3 | null, label: string) {
+    tag.hidden = true
+    if (bench() || !pos || outside() === inRotunda(pos.x, pos.z) || blocked()) return
+    if (Math.hypot(feet.x - pos.x, feet.z - pos.z) > 9) return
     tagPoint.copy(pos)
     tagPoint.y += 1.01
     tagPoint.project(camera)
     if (Math.abs(tagPoint.z) > 1 || Math.abs(tagPoint.x) > 0.86 || Math.abs(tagPoint.y) > 0.85) return
-    guestTag.hidden = false
-    guestTag.style.left = (tagPoint.x + 1) * 50 + '%'
-    guestTag.style.top = (1 - tagPoint.y) * 50 + '%'
+    tag.hidden = false
+    tag.style.left = (tagPoint.x + 1) * 50 + '%'
+    tag.style.top = (1 - tagPoint.y) * 50 + '%'
+    if (tag.textContent !== label) tag.textContent = label
+  }
+  function guestMarker() {
     const { who, goal } = currentErrand(s.errand)
     const label =
       who +
@@ -83,9 +112,10 @@ export async function game() {
         : s.errand.progress >= goal
           ? 'Nhận thưởng'
           : s.errand.progress + '/' + goal)
-    if (guestTag.textContent !== label) guestTag.textContent = label
+    showTag(guestTag, guests.center(), label)
+    showTag(customerTag, visitors.getHitCenter(), visitors.currentName() + (s.accepted ? ' · Đã nhận đơn' : ' · Đơn hoa'))
   }
-  const visitors = createVisitorSystem(scene, shop3.portal)
+  const visitors = createVisitorSystem(scene, portal)
   visitors.syncOrder(s.order, s.accepted)
   const studio = group(scene, outdoorBench.x, outdoorBench.tableY, outdoorBench.z),
     tip = $('#tip')
@@ -161,22 +191,47 @@ export async function game() {
     })
     shade()
   }
+  function benchBackground() {
+    // The studio camera always looks north. Keep only nearby, defocused garden beds.
+    const radius = s.tier === 'BALANCED' ? 13 : 19
+    const visible = (x: number, z: number) =>
+      z < outdoorBench.z + 1.5 && (x - outdoorBench.x) ** 2 + (z - outdoorBench.z) ** 2 < radius ** 2
+    for (const { g } of yard.clusters) g.visible = visible(g.position.x, g.position.z)
+    for (const w of yard.wilds) w.g.visible = w.left > 0 && visible(w.x, w.z)
+  }
+  function exitBench() {
+    if (!bench()) return
+    if (down) {
+      down = undefined
+      document.getElementById('drag')?.remove()
+      save(s)
+    }
+    tip.style.display = 'none'
+    setStudioView(false)
+    resumeWalk()
+    mode = inRotunda(feet.x, feet.z) ? 'SHOP_VIEW' : 'GARDEN_VIEW'
+    shade()
+    ui()
+  }
   function navigate(to: CameraViewMode, instant = false, focus?: T.Vector3) {
     hide()
+    if (bench() && to === mode) return
     tip.style.display = 'none'
+    if (bench() !== (to === 'WORKBENCH_VIEW')) setStudioView(to === 'WORKBENCH_VIEW')
     mode = to
     go(to, instant, focus)
     if (bench()) {
+      document.body.classList.remove('immersive')
       benchElev = 0
       benchZoom = 1
       setBenchAnchor(OUTDOOR_BENCH_CENTER.x, OUTDOOR_BENCH_CENTER.y, OUTDOOR_BENCH_CENTER.z)
-      yard.clusters.forEach((c) => (c.g.visible = true))
-      yard.wilds.forEach((w) => (w.g.visible = w.left > 0))
+      benchBackground()
+      $('#toast').classList.remove('show')
     }
-    document.body.classList.toggle('bench', bench())
     studio.visible = true
     if (!instant) sound(outside() ? 'garden' : 'shop')
-    shade()
+    // Changing to the bench camera alone does not change the sun or bouquet.
+    if (!bench()) shade()
     ui()
   }
   thumbnails()
@@ -192,22 +247,41 @@ export async function game() {
       : location.hash === '#work'
         ? 'WORKBENCH_VIEW'
         : 'SHOP_VIEW'
-  navigate(fromHash(), true)
+  const initialMode = fromHash()
+  if (initialMode === 'WORKBENCH_VIEW')
+    go('GARDEN_VIEW', true, V(outdoorBench.x, outdoorBench.tableY + 0.45, outdoorBench.z))
+  navigate(initialMode, true)
   const vfx = new GardenVFX(scene)
   const recoilTimes = new Float64Array(flowers.length).fill(-5000)
   let wellSplashed = true
-  const wellSplashPos = V(0, 0.85, wellZ)
+  const wellSplashPos = V(wellX, 0.85, wellZ)
+  const phaseDuration = 180
+  let lastSecond = -1
+  function updateClock(elapsed: number) {
+    if (blocked() || document.hidden) return
+    s.phaseSeconds += elapsed
+    if (s.phaseSeconds >= phaseDuration) {
+      s.phaseSeconds %= phaseDuration
+      advance(true)
+    }
+    const second = Math.floor(s.phaseSeconds)
+    if (second === lastSecond) return
+    lastSecond = second
+    $('#hud').style.setProperty('--day-progress', (100 * second / phaseDuration) + '%')
+    if (second && second % 30 === 0) save(s)
+  }
   let raf = 0,
     lastTick = performance.now()
   function tick(t: number) {
     if (!drawing) return
     const worldDt = T.MathUtils.clamp((t - lastTick) * 0.001, 0, 0.15)
     const dt = Math.min(worldDt, 0.05)
+    updateClock(Math.max(0, t - lastTick) / 1000)
     lastTick = t
     walkFrame(t)
-    shop3.portal.update(t * 0.001, dt)
-    visitors.update(t * 0.001, dt)
-    guests.update(worldDt, feet)
+    portal.update(t * 0.001, dt)
+    visitors.update(t * 0.001, worldDt)
+    guests.update(blocked() ? 0 : worldDt, bench() ? null : feet)
     animals.update(worldDt, feet)
     guestMarker()
     shop3.cat.scale.y = 1 + 0.033 * Math.sin(t * 0.00214)
@@ -279,8 +353,12 @@ export async function game() {
   }
 
   window.addEventListener('resize', resize)
+  narrowBench.addEventListener('change', () => {
+    if (bench()) ui()
+  })
   document.addEventListener('visibilitychange', () => {
     drawing = !document.hidden
+    if (!drawing) save(s)
     if (drawing) {
       lastTick = performance.now()
       cancelAnimationFrame(raf)
@@ -304,11 +382,14 @@ export async function game() {
         respawned = true
       }
     }
-    if (respawned) shade()
+    if (respawned) {
+      if (bench()) benchBackground()
+      shade()
+    }
   }, 700)
   function water() {
-    if (!outside() || Math.hypot(feet.x, feet.z - wellZ) > 3.3 || blocked()) {
-      navigate('GARDEN_VIEW', true, V(0, 1.09, wellZ))
+    if (!outside() || Math.hypot(feet.x - wellX, feet.z - wellZ) > 3.3 || blocked()) {
+      navigate('GARDEN_VIEW', true, V(wellX, 1.09, wellZ))
       say('Chạm giếng hoặc nhấn E để lấy nước')
       return
     }
@@ -320,7 +401,10 @@ export async function game() {
     say('Đầy bình · Có thể tưới 3 khóm')
     commit()
   }
-  function advance() {
+  window.addEventListener('pagehide', () => save(s))
+  function advance(automatic = false) {
+    if (!automatic) s.phaseSeconds = 0
+    lastSecond = -1
     if (++s.phase > 2) {
       s.phase = 0
       s.day++
@@ -333,9 +417,16 @@ export async function game() {
       beds()
     }
     lighting(s.phase)
-    commit()
-    sound('shop')
-    hide()
+    if (bench()) {
+      benchBackground()
+      save(s)
+    } else commit()
+    if (automatic) {
+      say('Ngày ' + s.day + ' · ' + ['Sáng', 'Chiều', 'Tối'][s.phase])
+    } else {
+      sound('shop')
+      hide()
+    }
   }
   function progress(action: string, message: string, id?: string) {
     if (!recordAction(s.errand, action, id)) return say(message)
@@ -417,20 +508,22 @@ export async function game() {
       case 'map':
         mapUI()
         break
+      case 'gate':
+        navigate('GARDEN_VIEW', true)
+        faceGate()
+        say('Cổng vườn · Nơi khách đến và rời làng')
+        break
       case 'use':
         use()
         break
       case 'hide':
         hide()
         break
-      case 'shop':
-        navigate('SHOP_VIEW')
-        break
-      case 'garden':
-        navigate('GARDEN_VIEW')
-        break
       case 'work':
         navigate('WORKBENCH_VIEW')
+        break
+      case 'exitBench':
+        exitBench()
         break
       case 'trim': {
         const stem = selected()
@@ -446,7 +539,8 @@ export async function game() {
       case 'time':
         modal(
           'Nhịp ngày',
-          '<p>Chuyển sang ' +
+          '<p>Mỗi buổi kéo dài ' + phaseDuration / 60 + ' phút chơi. Đồng hồ tạm dừng khi mở hộp thoại hoặc ẩn trò chơi.</p>' +
+            '<p>Còn ' + Math.ceil(phaseDuration - s.phaseSeconds) + ' giây đến ' +
             ['buổi chiều', 'buổi tối', 'sáng mai'][s.phase] +
             '. Những khóm đã tưới sẽ nở lại chậm nhất vào sáng mai. Đơn đang nhận vẫn được giữ.</p>' +
             btn('next', 'Chuyển buổi', 'next', 'active'),
@@ -508,16 +602,17 @@ export async function game() {
         say(species(arg).nameVi + ' · Còn ' + s.beds[arg].left + ' cành')
         break
       }
+      case 'customer':
       case 'order':
         orderUI(s)
         break
       case 'guest':
       case 'errand':
-        if (!guests.center() && !s.errand.active) return say('Người giao nhiệm vụ tiếp theo đang đến')
         errandUI(s.errand, !!nearbyGuest())
         break
       case 'meet':
         navigate('GARDEN_VIEW', true)
+        faceGuest(guests.center())
         say('Chạm vào ' + currentErrand(s.errand).who + ' hoặc nhấn E khi đến gần')
         break
       case 'takeErrand':
@@ -532,7 +627,7 @@ export async function game() {
         const reward = claimReward(s.errand)
         if (!reward) return
         s.gold += reward
-        vfx.sparkle(guests.center()!.clone())
+        vfx.sparkle(guests.center().clone())
         guests.leave()
         hide()
         commit()
@@ -547,6 +642,12 @@ export async function game() {
         if (currentErrand(s.errand).action === 'greet' && s.errand.active) commit()
         break
       }
+      case 'skipGuide':
+      case 'showGuide':
+        s.guide = a === 'showGuide'
+        hide()
+        commit()
+        break
       case 'accept':
         s.accepted = true
         s.draft.mode = 'order'
@@ -554,12 +655,12 @@ export async function game() {
         commit()
         hide()
         sound('earn')
-        say('Đã nhận đơn · Vào bàn cắm để giao hoa')
+        say(bench() ? 'Đã nhận đơn' : 'Đã nhận đơn · Xem yêu cầu tại bàn cắm')
         break
       case 'deliver': {
         const deliveredBouquet = structuredClone(s.draft)
         const gain = deliver(s)
-        if (!gain) return
+        if (!gain) return orderUI(s)
         visitors.onDelivered(deliveredBouquet, s.order)
         chosen = ''
         hide()
@@ -567,7 +668,7 @@ export async function game() {
         commit()
         navigate('SHOP_VIEW')
         sound('earn')
-        vfx.sparkle(V(0, 2.1, 2.44))
+        vfx.sparkle(V(0, 2.1, shopZ(2.44)))
         say('Khách đã nhận hoa · +' + gain + ' xu')
         break
       }
@@ -614,11 +715,14 @@ export async function game() {
       case 'sound':
         s.music = !s.music
         commit()
+        hide()
         sound('shop')
         break
       case 'settings':
         modal(
           'Tùy chỉnh',
+          btn('sound', s.music ? 'Tắt âm thanh' : 'Mở âm thanh', s.music ? 'sound' : 'mute') +
+          (bench() ? '' : btn('showGuide', 'Hướng dẫn làm đơn hoa', 'book')) +
           '<p>Chất lượng hình ảnh</p>' +
             ['BALANCED', 'HIGH', 'ULTRA_AAA']
               .map((v, i) =>
@@ -631,6 +735,7 @@ export async function game() {
       case 'quality':
         s.tier = arg as QualityTier
         quality(s.tier)
+        if (bench()) benchBackground()
         commit()
         hide()
         break
@@ -671,6 +776,12 @@ export async function game() {
   })
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (!blocked() && bench() && narrowBench.matches && !$('#arrange').hidden && !e.repeat) {
+        $('#doneAdjust').click()
+        return
+      }
+      if (!blocked() && bench() && !e.repeat && !document.body.classList.contains('immersive'))
+        exitBench()
       hide()
       document.body.classList.remove('immersive')
     }
@@ -713,11 +824,13 @@ export async function game() {
         distance = gap
       }
     }
+    const visitorHit = visitors.getHitCenter()
+    if (visitorHit && outside() !== inRotunda(visitorHit.x, visitorHit.z))
+      box('order', visitorHit, 0.95, 1.85, 0.95)
     if (outside()) {
-      const guest = guests.center()
-      if (guest) box('errand', guest, 0.78, 1.96, 0.78)
-      box('well', V(0, 1.16, wellZ), 2.08, 2.53, 1.98)
-      box('market', V(1.47, 0.32, -4.33), 1.3, 0.65, 1.09)
+      box('errand', guests.center(), 0.78, 1.96, 0.78)
+      box('well', V(wellX, 1.16, wellZ), 2.08, 2.53, 1.98)
+      box('market', V(toolsOrigin.x + 0.14, 0.32, toolsOrigin.z + 0.28), 1.3, 0.65, 1.09)
       box(
         'work',
         V(outdoorBench.x, 0.9, outdoorBench.z),
@@ -725,8 +838,6 @@ export async function game() {
         1.8,
         outdoorBench.d + 0.3,
       )
-      box('shop', V(1.56, 1.54, 0), 1.86, 3.08, 0.14)
-      box('shop', V(0, 1.54, 7.64), 1.86, 3.08, 0.14)
       const headSphere = new T.Sphere(V(), 0.14)
       const stemSphere = new T.Sphere(V(), 0.13)
       const midPt = V()
@@ -799,11 +910,8 @@ export async function game() {
       }
       return animals.pick(ray.ray, distance) || id
     } else {
-      const visitorHit = visitors.getHitCenter()
-      if (visitorHit) box('order', visitorHit, 0.95, 1.85, 0.95)
-      box('book', V(-1.13, 1.09, 2.53), 0.81, 0.22, 0.69)
-      box('shelf', V(-2.84, 1.46, 1.78), 1.75, 2.84, 0.89)
-      box('garden', V(1.58, 1.53, 0), 1.93, 3.07, 0.14)
+      box('book', V(1.13, 1.09, shopZ(2.53)), 0.81, 0.22, 0.69)
+      box('shelf', V(2.84, 1.46, shopZ(1.78)), 1.75, 2.84, 0.89)
     }
     return id
   }
@@ -841,9 +949,7 @@ export async function game() {
         {
           well: 'Múc nước giếng',
           market: 'Phân bón',
-          shop: 'Vào tiệm',
           work: 'Bàn cắm hoa ngoài vườn',
-          garden: 'Ra vườn',
           shelf: 'Kệ hoa',
           book: 'Sổ tay',
           order: 'Trò chuyện · ' + visitors.currentName(),
@@ -918,7 +1024,6 @@ export async function game() {
   }
   let lastHint = -100
   function walkFrame(t: number) {
-    frame(t, blocked())
     if (bench()) {
       benchElev = T.MathUtils.clamp(benchElev, -0.3, 1.34)
       studioCamera(benchElev, benchZoom, OUTDOOR_BENCH_CENTER)
@@ -926,6 +1031,7 @@ export async function game() {
       camera.updateMatrixWorld()
       return
     }
+    frame(t, blocked())
     const isOut = !inRotunda(feet.x, feet.z)
     if (outside() !== isOut) {
       mode = isOut ? 'GARDEN_VIEW' : 'SHOP_VIEW'
@@ -934,24 +1040,19 @@ export async function game() {
       tip.style.display = 'none'
       shade()
     }
-    if (t - lastHint < 85 && $('#hint').textContent) return
+    if (t - lastHint < 85 && $('#hint').dataset.checked) return
     lastHint = t
     const hint = $('#hint'),
       id = find(innerWidth * 0.5, innerHeight * 0.5)
     const touch = matchMedia('(pointer: coarse), (max-width: 800px)').matches
     hint.classList.toggle('usable', !!id)
-    hint.textContent = id
-      ? (touch ? '' : 'E · ') +
-        description(id) +
-        (id === 'work' && !touch ? '    ·    WASD di chuyển' : '')
-      : touch
-        ? 'Dùng cần để đi · Vuốt để nhìn'
-        : 'WASD di chuyển　·　Kéo để nhìn　·　H ẩn giao diện'
+    hint.dataset.checked = '1'
+    hint.textContent = id ? (touch ? '' : 'E · ') + description(id) : ''
     $('#reticle').classList.toggle('ready', !!id)
     if (isOut) {
       const area = (feet.x < 0 ? 0 : 1) + (feet.z < -13.9 ? 2 : 0)
       $('#zone').textContent =
-        feet.z > 7.64
+        Math.hypot(feet.x - gate.x, feet.z - gate.z) < 7 ? 'Cổng vườn' : feet.z > 7.64
           ? 'Sân trước tiệm'
           : feet.z > 0
             ? 'Quanh hiên tiệm'
@@ -1018,6 +1119,9 @@ export async function game() {
         },
     hover = 0
   document.addEventListener('pointerdown', (e) => {
+    if (bench() && narrowBench.matches && !blocked() && (e.target === canvas || (e.target as Element).closest('#basket'))) {
+      if (!$('#arrange').hidden) $('#doneAdjust').click()
+    }
     if (document.pointerLockElement === canvas) {
       if (e.button === 0) use()
       return
@@ -1152,6 +1256,8 @@ export async function game() {
     }
   }
   inputs(use, blocked, () => say('Kéo trên màn hình để nhìn xung quanh'))
-  tick(performance.now())
+  lastTick = performance.now()
+  tick(lastTick)
+  if (!bench()) warmBench(studio, yard.gear, yard.well, visitors.group, shop3.interior)
   $('#start').remove()
 }

@@ -87,8 +87,8 @@ vec3 lightGarden(vec3 c, vec3 wp,float seed) {
     c+=vec3(.081,.036,.009)*interior*ledge*(1.-.81*daylight);
   }
   if(phase>.5 && wall<7.5 && wp.y<4. && focus==0.) {
-    vec3 delta=wp-vec3(1.83,2.48,-1.07);
-    delta.x=abs(delta.x)-.88;
+    vec3 delta=wp-vec3(0.,2.42,-1.29);
+    delta.x=abs(delta.x)-1.25;
     float lanterns=exp(-1.18*dot(delta,delta));
     float window=exp(-.67*pow(abs(wall-4.68),2.)-1.3*pow(abs(wp.y-2.15),2.));
     float level=phase==2.?1.:.42;

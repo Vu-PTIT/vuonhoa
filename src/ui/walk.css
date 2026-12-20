@@ -29,7 +29,6 @@ button#hint.usable {
 #joystick {
   display: none;
 }
-#basketSearch,
 #lookup {
   border: 1px solid #cab27a;
   background: #fffaf1;
@@ -38,18 +37,6 @@ button#hint.usable {
   font: 14px 'Segoe UI';
   color: #353428;
   min-width: 0;
-}
-#basketSearch {
-  margin: 4px 0;
-}
-.items button[hidden] {
-  display: none;
-}
-.items button span {
-  white-space: normal;
-  text-align: left;
-  line-height: 1.18;
-  overflow-wrap: anywhere;
 }
 #panel .paper:has(#atlas),
 #panel .paper:has(#lookup) {
@@ -194,28 +181,6 @@ button#hint.usable {
   button#hint {
     left: calc(50% + 35px);
     bottom: 146px;
-  }
-  #basket {
-    flex-direction: row;
-    align-items: center;
-  }
-  #basketSearch {
-    flex: none;
-    width: 68px;
-    padding: 6px 4px;
-    font-size: 11px;
-  }
-  .items {
-    max-height: 72px;
-    align-self: center;
-  }
-  .items button {
-    min-width: 84px;
-    justify-content: center;
-  }
-  .items button span {
-    max-width: 78px;
-    text-align: center;
   }
   #panel .paper:has(#atlas),
   #panel .paper:has(#lookup) {

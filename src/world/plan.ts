@@ -7,12 +7,14 @@ export const rotunda = {
   cz: 3.82,
   innerR: 4.55,
   outerR: 4.95,
-  portalZ: 8.25,
-  counterZ: 2.23,
-  customerZ: 4.18,
-  gardenDoorX: [0.95, 2.28] as const,
-  sideDoorZ: [3.65, 5.15] as const,
+  customerZ: 3.46,
 }
+
+// Rotating the shop by half a turn around its centre is its own inverse.
+export const shopZ = (z: number) => 2 * rotunda.cz - z
+
+// North entrance, beyond the last row of harvestable flowers.
+export const gate = { x: 3, z: -39 }
 
 export const outdoorBench = {
   x: 6.2,
@@ -25,13 +27,13 @@ export const outdoorBench = {
 }
 
 export function inRotunda(x: number, z: number): boolean {
-  return Math.hypot(x - rotunda.cx, z - rotunda.cz) < rotunda.innerR + 0.12 && z > -0.15
+  return Math.hypot(x - rotunda.cx, z - rotunda.cz) < rotunda.innerR + 0.12
 }
 
 export function ground(x: number, z: number) {
   const rd = Math.hypot(x - rotunda.cx, z - rotunda.cz)
   const rotundaFade = smooth(Math.min(1, Math.max(0, (rd - 6.0) / 4.2)))
-  const wellFade = smooth(Math.min(1, Math.max(0, (Math.hypot(x, z - wellZ) - 2.4) / 3.6)))
+  const wellFade = smooth(Math.min(1, Math.max(0, (Math.hypot(x - wellX, z - wellZ) - 3.2) / 3.6)))
   const benchFade = smooth(
     Math.min(1, Math.max(0, (Math.hypot(x - outdoorBench.x, z - outdoorBench.z) - 2.65) / 3.0)),
   )
@@ -45,10 +47,13 @@ export function ground(x: number, z: number) {
       1.35 * Math.sin(x * 0.13 + z * 0.11) +
       0.95 * Math.cos(0.19 * x - 0.14 * z) +
       0.45 * Math.sin(x * 0.07 - z * 0.09 + 1.2))
-  return flatMask * (ripple + hills)
+  const height = flatMask * (ripple + hills)
+  if (z > gate.z + 4.7) return height
+  const apron = smooth(Math.min(1, Math.max(0, (Math.hypot(x - gate.x, z - gate.z) - 1.7) / 3)))
+  return 2.4 + (height - 2.4) * apron
 }
 export const limits = { width: 44, depth: 46 }
-export const wellZ = -6.32
+export const wellX = -6.65, wellZ = -6.32
 
 export const treeSpots: Array<{
   x: number
@@ -120,8 +125,26 @@ export const ruins: Array<{
   { x: -16.5, z: 16.5, rot: 0.92, kind: 'waystone' },
 ]
 
-export const toolsOrigin = { x: 0.97, z: -4.45 }
-export const troughPose = { x: 1.46, z: wellZ + 0.62, yaw: -0.44 }
+export const toolsOrigin = { x: wellX + 1.32, z: wellZ + 1.87 }
+const cabinetAngle = Math.PI * 2 / 3
+export const wrappingCabinet = {
+  x: rotunda.cx + 3.95 * Math.sin(cabinetAngle),
+  z: rotunda.cz + 3.95 * Math.cos(cabinetAngle),
+  yaw: cabinetAngle + Math.PI,
+  width: 2.08,
+  depth: 0.64,
+}
+// Locations in the unrotated shop model. The same footprints drive walking.
+export const flowerStands = [310, 47, -21, 21].map((angle, index) => {
+  const a = angle * Math.PI / 180
+  const outside = index >= 2
+  const radius = outside ? 5.46 : 3.88
+  return {
+    x: radius * Math.sin(a), z: rotunda.cz + radius * Math.cos(a),
+    yaw: a + (outside ? 0 : Math.PI), outside, width: 1.55, depth: 0.86,
+  }
+})
+export const troughPose = { x: wellX + 1.46, z: wellZ + 0.62, yaw: -0.44 }
 function rect(x: number, z: number, w: number, d: number, yaw = 0) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw)
@@ -136,16 +159,11 @@ function rect(x: number, z: number, w: number, d: number, yaw = 0) {
 function disc(x: number, z: number, r: number) {
   return (px: number, pz: number, m: number) => (px - x) ** 2 + (pz - z) ** 2 < (r + m) ** 2
 }
-const obstacles = [
+const shopFixtures = [
+  ...flowerStands.map(s => rect(s.x, s.z, s.width, s.depth, s.yaw)),
   // Outer west stone chimney on the circular rotunda exterior
   rect(-5.05, 4.35, 0.96, 1.56),
-  // Outdoor garden rectangular florist workbench & chair
-  rect(outdoorBench.x, outdoorBench.z, outdoorBench.w + 0.1, outdoorBench.d + 0.1),
-  disc(outdoorBench.x + outdoorBench.chairOffset.x, outdoorBench.z + outdoorBench.chairOffset.z, 0.34),
-  // Garden tools & water trough
-  rect(toolsOrigin.x + 0.14, toolsOrigin.z + 0.28, 1.21, 0.727),
-  rect(toolsOrigin.x - 0.681, toolsOrigin.z + 0.202, 0.324, 0.242),
-  rect(troughPose.x, troughPose.z, 0.76, 0.47, troughPose.yaw),
+  rect(wrappingCabinet.x, wrappingCabinet.z, wrappingCabinet.width, wrappingCabinet.depth, wrappingCabinet.yaw),
   // West curved display shelf arc inside the circular rotunda
   rect(-3.15, 2.05, 1.55, 0.72, 0.58),
   rect(-3.72, 3.22, 1.22, 0.68, 1.18),
@@ -156,6 +174,13 @@ const obstacles = [
   rect(0, 2.38, 2.1, 1.34),
   rect(-1.18, 2.08, 0.92, 1.04, -0.34),
   rect(1.18, 2.08, 0.92, 1.04, 0.34),
+]
+const obstacles = [
+  rect(outdoorBench.x, outdoorBench.z, outdoorBench.w + 0.1, outdoorBench.d + 0.1),
+  disc(outdoorBench.x + outdoorBench.chairOffset.x, outdoorBench.z + outdoorBench.chairOffset.z, 0.34),
+  rect(toolsOrigin.x + 0.14, toolsOrigin.z + 0.28, 1.21, 0.727),
+  rect(toolsOrigin.x - 0.681, toolsOrigin.z + 0.202, 0.324, 0.242),
+  rect(troughPose.x, troughPose.z, 0.76, 0.47, troughPose.yaw),
 ]
 for (const { x, z, rot, kind } of ruins) {
   const add = (u: number, v: number, w: number, d: number, yaw = 0) =>
@@ -176,10 +201,13 @@ for (const { x, z, rot, kind } of ruins) {
     if (kind === 'brokenArch') add(1.68, 0.78, 1.31, 0.726, 0.58)
   }
 }
+const gateFootprint = rect(gate.x, gate.z, 2.8, 0.78)
 export function solidAt(x: number, z: number, margin = 0.229) {
-  if (rockAt(x, z, margin) || treeAt(x, z) || x * x + (z - wellZ) ** 2 < (1.155 + margin) ** 2)
+  if (gateFootprint(x, z, margin)) return true
+  if (rockAt(x, z, margin) || treeAt(x, z) || (x - wellX) ** 2 + (z - wellZ) ** 2 < (1.155 + margin) ** 2)
     return true
   if (Math.abs(x) > 27 || z < -29 || z > 19) return false
+  if (Math.hypot(x, z - rotunda.cz) < 7 && shopFixtures.some(test => test(-x, shopZ(z), margin))) return true
   return obstacles.some((test) => test(x, z, margin))
 }
 
@@ -211,7 +239,9 @@ function isMeadowSpotClear(
     return false
   // Outside Well, tools, and front/back pathways
   if (
-    Math.hypot(x, z - wellZ) <= 2.6 ||
+    Math.hypot(x - wellX, z - wellZ) <= 2.8 ||
+    (x > -1.5 && x < 3 && z > -8 && z < -2) ||
+    (x > wellX && x < 0 && Math.abs(z - wellZ) < 1.2) ||
     Math.hypot(x - toolsOrigin.x, z - toolsOrigin.z) <= 2.2 ||
     (Math.abs(x) < 1.6 && z >= 7.5 && z <= 11.8) ||
     (x > 0.6 && x < 2.6 && z >= -2.6 && z <= 0.4)

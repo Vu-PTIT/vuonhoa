@@ -1,4 +1,4 @@
-import { toolsOrigin, troughPose, wellZ, plots, ground, outdoorBench, initialWildSpots } from './plan'
+import { toolsOrigin, troughPose, wellX, wellZ, plots, ground, outdoorBench, initialWildSpots } from './plan'
 import { ivy, lampGlow } from './craft'
 import { steam } from './windowsill'
 import * as T from 'three'
@@ -408,7 +408,8 @@ function wellWaterMaterial(radius = 0.722, trough = false) {
 }
 
 function well(root: T.Object3D) {
-  const p = group(root, 0, 0, -6.32)
+  const p = group(root, wellX, 0, wellZ)
+  p.name = 'garden-well'
   // Static architectural sub-group so repeated stones/shingles/moss batch cleanly
   // while dynamic bucket, rope, ripples, and shaders stay untouched!
   const sWell = group(p)
@@ -425,20 +426,21 @@ function well(root: T.Object3D) {
   const bed = cyl(sWell, '#4a473b', 0, 0.008, 0, 1.52, 0.018, 1.56, 32)
   bed.castShadow = false
 
-  // Flush stones guide the walk from the back gate to the well.
+  // Align the first stones with the main entrance and branch towards the well.
   const stepGeo = slabGeo(0.349, 0.238, 0.058)
-  for (let j = 0; j < 9; j++) {
-    const z = -1.06 - 0.527 * j
-    const x = 1.56 - 0.031 * j + 0.133 * sin(j * 3.5)
+  for (let j = 0; j < 20; j++) {
+    const branch = j > 10
+    const z = branch ? wellZ + 0.08 * sin(j * 4.2) : -1.78 + (wellZ + 1.78) * j / 10
+    const x = branch ? (j - 10) * (wellX + 1.92) / 9 : 0.09 * sin(j * 3.5)
     const stone = obj(
       sWell,
       stepGeo,
       limestone[(j * 3 + 2) % limestone.length],
-      x,
+      x - wellX,
       ground(x, z) - 0.022,
       z - wellZ,
     )
-    stone.rotation.y = 0.38 * sin(j * 7.9)
+    stone.rotation.y = (branch ? PI / 2 : 0) + 0.24 * sin(j * 7.9)
     stone.rotation.x = (ground(x, z - 0.13) - ground(x, z + 0.13)) / 0.26
     stone.rotation.z = (ground(x + 0.16, z) - ground(x - 0.16, z)) / 0.32
   }
@@ -509,7 +511,7 @@ function well(root: T.Object3D) {
   }
 
   // Weathered stone water-catchment trough on the right-front side
-  const trough = group(p, troughPose.x, 0, troughPose.z - wellZ)
+  const trough = group(p, troughPose.x - wellX, 0, troughPose.z - wellZ)
   trough.rotation.y = troughPose.yaw
   // Heavy carved limestone trough base & 4 beveled walls
   box(trough, '#9b9585', 0, 0.075, 0, 0.72, 0.15, 0.42, true)

@@ -1,11 +1,12 @@
 import type { CameraViewMode } from '../contracts/types'
-import { plots, quarters, rotunda, wellZ } from '../world/plan'
+import { gate, plots, quarters, rotunda, wellX, wellZ } from '../world/plan'
 import { feet, yaw } from '../core/walk'
 import { species, flowers, fold } from '../flowers/catalog'
-import { orders, requirements, type Game } from '../gameplay/state'
+import { orders, orderProgress, type Game } from '../gameplay/state'
 import { currentErrand, type ErrandState } from '../gameplay/errands'
 import { containers } from '../world/shop'
 import { icon } from './icons'
+import { narrowBench } from '../core/benchLayout'
 export const $ = (s: string) => document.querySelector<HTMLElement>(s)!
 export const panel = $('#panel')
 const hud = $('#hud')
@@ -23,16 +24,191 @@ const control = (a: string, n: string, k: string) => btn(a, '', k, 'disc', n)
 const tile = (id: string) =>
   `<i class="tile" style="--x:${(species(id).no - 1) % 10};--y:${Math.floor((species(id).no - 1) / 10)}"></i>`
 const bar = (id: string, s: string) => '<div id="' + id + '" class="bar">' + s + '</div>'
+
+function guide(s: Game, progress: ReturnType<typeof orderProgress>) {
+  if (!s.guide) return ''
+  const { ready, extra, missing } = progress
+  let step = 1,
+    action = 'order',
+    title = 'Nhận đơn hoa'
+  let detail = 'Mở thư của ' + orders[s.order % orders.length][0] + ' và chọn Nhận đơn.'
+  if (s.accepted) {
+    if (ready) {
+      step = 3
+      title = 'Giao hoa'
+      detail = 'Đã đúng đơn. Mở thư và chọn Giao bình hiện tại để nhận xu.'
+    } else if (missing) {
+      step = 2
+      action = 'find:' + missing.id
+      title = 'Tìm ' + species(missing.id).nameVi
+      detail =
+        'Chạm khóm hoa hoặc nhấn E để cắt thêm ' +
+        (missing.n - missing.have - s.stock[missing.id]) +
+        ' cành.'
+    } else {
+      step = 2
+      action = 'work'
+      title = 'Đến bàn cắm'
+      detail = extra
+        ? 'Dùng Cất hết để trả hoa về giỏ, rồi chọn từng cành theo đơn.'
+        : 'Chạm hoa trong giỏ để cắm. Đủ số cành từng loại thì chọn Giao hoa.'
+    }
+  }
+  return `<aside id="guide"><button data-act="${action}"><b>${step}/3 · ${title}</b><span>${detail}</span></button>${control('skipGuide', 'Bỏ qua hướng dẫn', 'close')}</aside>`
+}
+
+function orderNote(s: Game, progress: ReturnType<typeof orderProgress>) {
+  const { items, total, extra, ready } = progress
+  const matched = s.draft.stems.length - extra
+  const meter = 100 * matched / total
+  const rows = items
+    .map(
+      ({ id, n, have }) =>
+        `<span class="${have === n ? 'met' : have > n ? 'over' : ''}">${species(id).nameVi} <b>${have}/${n}${have === n ? ' ✓' : ''}</b></span>`,
+    )
+    .join('')
+  return `<button id="orderNote" data-act="order" aria-live="polite">
+    <strong>${icon('mail')}${orders[s.order % orders.length][0]} <b>${ready ? 'Giao hoa ✓' : matched + '/' + total}</b></strong>
+    <i class="orderMeter" style="--progress:${meter}%"></i>
+    ${rows}${extra ? `<span class="over">Thừa ${extra} cành</span>` : ''}
+  </button>`
+}
+
+let basketPage = 0,
+  byOrder = false,
+  basketOrder = -1
+
+function setupBasket(s: Game, progress: ReturnType<typeof orderProgress>) {
+  const items = $('#basket .items')
+  const tabs = $('#basket .filters')
+  const page = $('#basket .pages')
+  const tray = $('#basket')
+  const foldTray = $('#foldTray')
+  foldTray.onclick = () => {
+    const folded = tray.classList.toggle('folded')
+    foldTray.setAttribute('aria-expanded', String(!folded))
+    foldTray.setAttribute('aria-label', folded ? 'Mở giỏ hoa' : 'Thu gọn giỏ hoa')
+  }
+  const requested = new Set(progress.items.map(({ id }) => id))
+  const render = () => {
+    const available = flowers.filter(f => byOrder ? requested.has(f.id) : s.stock[f.id] > 0)
+    const limit = narrowBench.matches ? 4 : 6
+    const pages = Math.max(1, Math.ceil(available.length / limit))
+    basketPage = Math.min(pages - 1, Math.max(0, basketPage))
+    const start = basketPage * limit
+    items.innerHTML =
+      available
+        .slice(start, start + limit)
+        .map((f) => {
+          const count = s.stock[f.id]
+          return `<button data-flower="${f.id}" title="${f.nameVi}" aria-label="${f.nameVi}, còn ${count} cành" ${count ? '' : 'disabled'}>${tile(f.id)}<span>${f.nameVi}</span><b>${count}</b></button>`
+        })
+        .join('') ||
+      '<p>Giỏ trống. Hãy hái thêm hoa ngoài vườn.</p>'
+    tabs
+      .querySelectorAll('button')
+      .forEach((b) =>
+        b.setAttribute('aria-pressed', String((b.dataset.filter === 'order') === byOrder)),
+      )
+    page.hidden = pages === 1
+    page.querySelector('span')!.textContent = basketPage + 1 + ' / ' + pages
+    page
+      .querySelectorAll('button')
+      .forEach((b, i) => (b.disabled = i ? basketPage === pages - 1 : !basketPage))
+  }
+  tabs.onclick = (e) => {
+    const button = (e.target as Element).closest('button')
+    if (!button) return
+    byOrder = button.dataset.filter === 'order'
+    basketPage = 0
+    render()
+  }
+  page.onclick = (e) => {
+    const button = (e.target as Element).closest('button')
+    if (!button) return
+    basketPage += Number(button.dataset.step)
+    render()
+  }
+  render()
+}
+
+function drawBench(s: Game, chosen: string, progress: ReturnType<typeof orderProgress>) {
+  const order = s.accepted ? s.order : -1
+  if (!$('#basket') || basketOrder !== order) {
+    basketOrder = order
+    byOrder = s.accepted
+    basketPage = 0
+  }
+  const sel = s.draft.stems.find((c) => c.instanceUid === chosen)
+  const ready = s.accepted && progress.ready
+  const length = s.draft.stems.length
+  const mobile = narrowBench.matches
+  hud.dataset.bench = mobile ? 'phone' : 'desktop'
+  const editing = mobile && !!$('#adjust[aria-expanded="true"]')
+  const folded = mobile && !!$('#basket.folded')
+  const stemTools =
+    btn('undo', mobile ? 'Rút' : 'Rút cành', 'undo', '', 'Rút cành') +
+    btn('clear', 'Cất hết', 'basket')
+  const options = containers
+    .map(
+      (label, i) =>
+        `<option value="${i}" ${i === Number(s.draft.containerId) ? 'selected' : ''}>${label}</option>`,
+    )
+    .join('')
+  hud.innerHTML = `
+    <header class="bar" id="studioBar">
+      <button id="adjust" aria-controls="arrange" aria-expanded="${editing}" title="Chỉnh bình và cành">${icon('settings')}<span>Chỉnh</span></button>
+      ${mobile ? stemTools : ''}
+      ${btn('photo', 'Lưu ảnh', 'photo')}
+      ${btn('place', 'Trưng kệ', 'shelf')}
+      ${btn('order', ready ? 'Giao hoa' : 'Đơn hoa', 'mail', ready ? 'active' : '')}
+    </header>
+    ${btn('exitBench', '', 'close', 'exitBench', 'Thoát bàn cắm (Esc)')}
+    <section id="basket" class="${folded ? 'folded' : ''}">
+      ${s.accepted ? orderNote(s, progress) : ''}
+      <div class="filters">${s.accepted ? '<button data-filter="order">Theo đơn</button><button data-filter="stock">Trong giỏ</button>' : '<strong>Giỏ hoa</strong>'}</div>
+      <div class="browse">
+        <div class="pages"><button data-step="-1" aria-label="Trang trước">${icon('next')}</button><span></span><button data-step="1" aria-label="Trang sau">${icon('next')}</button></div>
+      </div>
+      <button id="foldTray" aria-label="${folded ? 'Mở giỏ hoa' : 'Thu gọn giỏ hoa'}" aria-expanded="${!folded}">${icon('next')}<span>Giỏ hoa</span></button>
+      <div class="items"></div>
+    </section>
+    <section class="paper" id="arrange" ${mobile && !editing ? 'hidden' : ''}>
+      <div class="vessel"><label for="container">Bình hoa</label><small>${length} / 60 cành</small><button id="doneAdjust" aria-label="Đóng chỉnh sửa">${icon('close')}</button></div>
+      <select aria-label="Bình và giấy gói" id="container">${options}</select>
+      ${mobile ? '' : '<div class="stemTools">' + stemTools + '</div>'}
+      ${
+        sel
+          ? `<div class="tuning"><strong>${species(sel.speciesId).nameVi}</strong>
+        <label>Độ dài<input type="range" id="length" min=".4" max="1.58" step=".01" value="${sel.length}"></label>
+        <label>Góc xoay<input type="range" id="twist" min="-3.15" max="3.15" step=".01" value="${sel.twistRad}"></label>
+        ${btn('trim', sel.leavesRemoved ? 'Gắn lại lá' : 'Bỏ lá', sel.leavesRemoved ? 'sprig' : 'cut', 'trim')}
+      </div>`
+          : ''
+      }
+    </section>`
+  setupBasket(s, progress)
+  if (!mobile) return
+  const adjust = $('#adjust')
+  const toggleEdit = () => {
+    const controls = $('#arrange')
+    controls.hidden = !controls.hidden
+    adjust.setAttribute('aria-expanded', String(!controls.hidden))
+  }
+  adjust.onclick = toggleEdit
+  $('#doneAdjust').onclick = toggleEdit
+}
+
 export function drawHud(s: Game, mode: CameraViewMode, tool: string, chosen: string) {
   const garden = mode === 'GARDEN_VIEW',
     bench = mode === 'WORKBENCH_VIEW'
   const day = ['Sáng', 'Chiều', 'Tối'][s.phase]
   const [customer] = orders[s.order % orders.length]
+  const progress = orderProgress(s)
+  if (bench) return drawBench(s, chosen, progress)
+  delete hud.dataset.bench
   const { goal } = currentErrand(s.errand)
   const done = s.errand.progress >= goal
-  const scroll = document.querySelector('.items')
-  const left = scroll?.scrollLeft ?? 0,
-    top = scroll?.scrollTop ?? 0
   let html = bar(
     'time',
     btn(
@@ -56,29 +232,22 @@ export function drawHud(s: Game, mode: CameraViewMode, tool: string, chosen: str
         control('settings', 'Cài đặt', 'settings'),
     )
   html += bar(
-    'nav',
-    btn('shop', 'Tiệm hoa', 'shop', !garden && !bench ? 'active' : '') +
-      btn('garden', 'Đồng hoa', 'garden', garden ? 'active' : '') +
-      btn('work', 'Bàn cắm', 'work', bench ? 'active' : ''),
+    'quests',
+    btn(
+      'errand',
+      done
+        ? 'Nhận thưởng'
+        : s.errand.active
+          ? 'Việc ' + s.errand.progress + '/' + goal
+          : 'Nhiệm vụ',
+      'errand',
+      !s.errand.active || done ? 'new' : '',
+    ) +
+      btn('order', s.accepted ? customer : 'Đơn hoa', 'mail', s.accepted ? '' : 'new') +
+      btn('book', 'Sổ tay', 'book') +
+      btn('shelf', 'Kệ hoa', 'shelf') +
+      btn('map', 'Bản đồ', 'map'),
   )
-  if (!bench)
-    html += bar(
-      'quests',
-      btn(
-        'errand',
-        done
-          ? 'Nhận thưởng'
-          : s.errand.active
-            ? 'Việc vườn · ' + s.errand.progress + '/' + goal
-            : 'Nhiệm vụ',
-        'errand',
-        !s.errand.active || done ? 'new' : '',
-      ) +
-        btn('order', s.accepted ? customer : 'Đơn hoa', 'mail', s.accepted ? '' : 'new') +
-        btn('book', 'Sổ tay', 'book') +
-        btn('shelf', 'Kệ hoa', 'shelf') +
-        btn('map', 'Bản đồ', 'map'),
-    )
   if (garden) {
     html += bar(
       'tools',
@@ -89,85 +258,8 @@ export function drawHud(s: Game, mode: CameraViewMode, tool: string, chosen: str
     )
     html += '<div id="zone"></div>'
   }
-  if (!bench) html += '<div id="reticle"></div><button id="hint" data-act="use"></button>'
-  if (bench) {
-    const sel = s.draft.stems.find((c) => c.instanceUid === chosen)
-    html +=
-      '<section id="basket" class="paper"><h3>Giỏ hoa</h3><input type="search" id="basketSearch" placeholder="Tìm trong giỏ…" aria-label="Tìm trong giỏ"><div class="items">' +
-      flowers
-        .slice()
-        .sort((a, b) => Number(s.stock[b.id] > 0) - Number(s.stock[a.id] > 0))
-        .map(
-          (f) =>
-            `<button data-flower="${f.id}" title="${f.nameVi}" aria-label="${f.nameVi}, còn ${s.stock[f.id]} cành" ${s.stock[f.id] ? '' : 'disabled'}>${tile(f.id)}<span>${f.nameVi}</span><b>${s.stock[f.id]}</b></button>`,
-        )
-        .join('') +
-      '</div></section>'
-    html +=
-      '<section class="paper" id="arrange"><h3>' +
-      (sel ? species(sel.speciesId).nameVi : 'Bàn cắm') +
-      '</h3><small>' +
-      s.draft.stems.length +
-      ' / 60 cành</small>'
-    html +=
-      '<select aria-label="Bình và giấy gói" id="container">' +
-      containers
-        .map(
-          (label, i) =>
-            '<option ' +
-            (Number(s.draft.containerId) === i ? 'selected' : '') +
-            ' value="' +
-            i +
-            '">' +
-            label +
-            '</option>',
-        )
-        .join('') +
-      '</select>'
-    if (sel)
-      html += btn(
-        'trim',
-        sel.leavesRemoved ? 'Gắn lại lá' : 'Bỏ lá',
-        sel.leavesRemoved ? 'sprig' : 'cut',
-        'trim',
-      )
-    else if (s.draft.stems.length)
-      html += '<p class="stem-guide">Chọn một cành để chỉnh dáng hoặc bỏ lá.</p>'
-    if (sel)
-      html += `<label>Độ dài<input type="range" id="length" min=".4" max="1.58" step=".01" value="${sel.length}"></label><label>Hướng hoa<input type="range" id="twist" min="-3.15" max="3.15" step=".01" value="${sel.twistRad}"></label>`
-    html +=
-      '<div class="actions">' +
-      btn('undo', 'Rút cành', 'undo') +
-      btn('clear', 'Cất hết', 'close') +
-      '</div>' +
-      btn('order', s.accepted ? 'Giao hoa' : 'Đơn hoa', 'mail') +
-      btn('place', 'Trưng kệ', 'shelf', 'active') +
-      btn('photo', 'Lưu ảnh', 'photo') +
-      '</section>'
-    html +=
-      '<div id="hint">Kéo nền để xoay bình · Kéo hoa để đổi vị trí · Cuộn để thu phóng · Nhấp đúp để đặt lại</div>'
-  }
+  html += '<div id="reticle"></div><button id="hint" data-act="use"></button>' + guide(s, progress)
   hud.innerHTML = html
-  if (bench) {
-    const input = $('#basketSearch') as HTMLInputElement
-    const filter = () => {
-      document
-        .querySelectorAll<HTMLElement>('[data-flower]')
-        .forEach(
-          (b) =>
-            (b.hidden = !searchData[species(b.dataset.flower!).no - 1].includes(
-              fold(basketQuery).trim(),
-            )),
-        )
-    }
-    input.value = basketQuery
-    input.oninput = () => {
-      basketQuery = input.value
-      filter()
-    }
-    filter()
-    $('.items').scrollTo(left, top)
-  }
 }
 export function modal(title: string, body: string) {
   panel.className = 'open'
@@ -209,7 +301,7 @@ export function errandUI(e: ErrandState, nearby: boolean) {
   else if (done) buttons = btn('reward', 'Nhận thưởng', 'coin', 'active')
   else if (flower) buttons = btn('find:' + flower, 'Đến khóm hoa', 'garden', 'active')
   else if (action === 'water') buttons = btn('well', 'Đến giếng', 'well', 'active')
-  else buttons = btn('garden', 'Ra đồng hoa', 'garden', 'active')
+  else buttons = btn('hide', 'Tiếp tục', 'garden', 'active')
   modal(
     who,
     '<blockquote>“' +
@@ -231,22 +323,40 @@ export function errandUI(e: ErrandState, nearby: boolean) {
 }
 export function orderUI(s: Game) {
   const [who, story] = orders[s.order % orders.length]
+  const { items, total, extra, other, ready, reward, missing } = orderProgress(s)
+  const surplus = other.map(([id, count]) => count + ' ' + species(id).nameVi)
+  const status = ready
+    ? 'Bình đã đúng đơn.'
+    : (extra ? 'Rút ' + extra + ' cành thừa. ' : '') +
+      (surplus.length ? 'Ngoài đơn có ' + surplus.join(', ') + '. ' : '') +
+      (missing
+        ? 'Cần hái thêm ' +
+          (missing.n - missing.have - s.stock[missing.id]) +
+          ' cành ' +
+          species(missing.id).nameVi +
+          '.'
+        : '')
   modal(
     'Thư của ' + who,
     '<blockquote>“' +
       story +
       '”</blockquote>' +
-      requirements(s)
+      `<p>Cắm đúng <b>${total} cành</b> theo danh sách, không thêm loại khác. Thưởng <b>${reward} xu</b>.</p><small>Trong bình / Khách cần</small>` +
+      items
         .map(
           ({ id, n, have }) =>
-            `<div class="row">${tile(id)}${species(id).nameVi}<b>${have} / ${n} cành</b></div>`,
+            `<div class="row order-row">${tile(id)}<span>${species(id).nameVi}<small>Trong giỏ · ${s.stock[id]}</small></span><b class="${have > n ? 'over' : ''}">${have} / ${n} cành<small>${have === n ? 'Đủ ✓' : have > n ? 'Thừa ' + (have - n) : 'Thiếu ' + (n - have)}</small></b></div>`,
         )
         .join('') +
-      '<p>Khách luôn nhận hoa và tặng thêm 30 xu khi đủ các cành trên.</p>' +
+      (status ? '<p>' + status + '</p>' : '') +
       (!s.accepted
         ? btn('accept', 'Nhận đơn', 'mail', 'active')
-        : btn('work', 'Bàn cắm', 'work') +
-          (s.draft.stems.length ? btn('deliver', 'Giao bình hiện tại', 'mail', 'active') : '')),
+        : ready
+          ? btn('deliver', 'Giao bình hiện tại', 'mail', 'active')
+          : btn('work', 'Bàn cắm', 'work', 'active') +
+            (missing
+              ? btn('find:' + missing.id, 'Tìm ' + species(missing.id).nameVi, 'garden')
+              : '')),
   )
 }
 const searchData = flowers.map((f) =>
@@ -255,8 +365,7 @@ const searchData = flowers.map((f) =>
   ),
 )
 let filter = '',
-  section = -1,
-  basketQuery = ''
+  section = -1
 export function bookUI(s: Game) {
   modal(
     'Sổ tay mùa hoa',
@@ -312,11 +421,12 @@ export function mapUI() {
     'Bản đồ vườn',
     '<p>80 loài hoa mọc tự nhiên khắp đồng cỏ 360° quanh tiệm. Chọn số loài hoa để tới gần.</p><div id="atlas" style="display:block;position:relative;height:360px;border-radius:16px;background:radial-gradient(circle at 50% 56%, #dcecc4 0%, #c6dfad 58%, #aed098 100%);border:1px solid #b5955d;overflow:hidden;margin:8px 0 10px"></div>' +
       btn('well', 'Giếng nước', 'well') +
-      btn('shop', 'Tiệm hoa', 'shop'),
+      btn('gate', 'Cổng vườn', 'map') +
+      btn('work', 'Bàn cắm', 'work'),
   )
   let minX = -32,
     maxX = 32,
-    minZ = -35,
+    minZ = gate.z - 3,
     maxZ = 25
   for (const p of plots) {
     if (p.x - 2 < minX) minX = p.x - 2
@@ -327,8 +437,9 @@ export function mapUI() {
   const toX = (x: number) => Math.max(4, Math.min(96, ((x - minX) / (maxX - minX)) * 100))
   const toY = (z: number) => Math.max(4, Math.min(96, ((z - minZ) / (maxZ - minZ)) * 100))
   const landmarks =
+    `<span style="position:absolute;left:${toX(gate.x)}%;top:${toY(gate.z)}%;transform:translate(-50%,-50%);background:#314353;color:#ffe0a1;font-size:11px;padding:2px 6px">Cổng</span>` +
     `<span title="Tiệm hoa tròn" style="position:absolute;left:${toX(rotunda.cx)}%;top:${toY(rotunda.cz)}%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#f7e4bc;border:2px solid #7d4f2d;color:#4f2e17;font:700 10px/30px sans-serif;text-align:center;pointer-events:none;box-shadow:0 2px 6px #3a231044">Tiệm</span>` +
-    `<span title="Giếng đá" style="position:absolute;left:${toX(0)}%;top:${toY(wellZ)}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#6eb3c4;border:2px solid #285666;color:#fff;font:700 9px/16px sans-serif;text-align:center;pointer-events:none">G</span>`
+    `<span title="Giếng đá" style="position:absolute;left:${toX(wellX)}%;top:${toY(wellZ)}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#6eb3c4;border:2px solid #285666;color:#fff;font:700 9px/16px sans-serif;text-align:center;pointer-events:none">G</span>`
   const pins = plots
     .map(
       (p, i) =>

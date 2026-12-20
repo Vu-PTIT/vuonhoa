@@ -1,4 +1,5 @@
 const shapes: Record<string, string> = {
+  basket: '<path d="M2 10h20l-3 11H5ZM6 10l5-7m7 7-5-7M9 14v3m6-3v3"/>',
   sprig: '<path d="M5 21Q7 14 17 7M9 16Q4 4 21 3Q21 19 9 16ZM6 19Q1 18 2 12Q7 13 6 19Z"/>',
   errand: '<path d="M5 22V3m0 1q4-3 8 0t8 0v10q-4 3-8 0t-8 0"/><path d="m10 8 2 2 4-3"/>',
   map: '<path d="M2 5l6-3 8 3 6-3v17l-6 3-8-3-6 3ZM8 2v17m8-14v17"/>',

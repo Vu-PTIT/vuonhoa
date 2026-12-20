@@ -21,19 +21,23 @@ try {
       plots,
       ground,
       rotunda,
+      gate,
       inRotunda,
       outdoorBench,
+      wrappingCabinet,
+      flowerStands, shopZ,
       stoneDiscs,
       stones,
       treeSpots,
       ruins,
       solidAt,
       troughPose,
+      toolsOrigin, wellX, wellZ,
     } = await live('/src/world/plan.ts')
     const { scene } = await live('/src/rendering/engine.ts')
     if (
       ground(rotunda.cx, rotunda.cz) !== 0 ||
-      ground(0, rotunda.portalZ) !== 0 ||
+      ground(0, 8.25) !== 0 ||
       ground(outdoorBench.x, outdoorBench.z) !== 0
     )
       throw Error('Non-flat rotunda or outdoor bench terrace')
@@ -111,7 +115,37 @@ try {
         throw Error(id + ' invalid stem index')
     }
     const vase = group(scene)
-    const { fresh, save, load, tend, place, regrow } = await import('/src/gameplay/state.ts')
+    const { fresh, save, load, tend, place, regrow, orders, deliver, orderProgress } = await import('/src/gameplay/state.ts')
+    const customer = fresh()
+    for (const [i, [, , recipe]] of orders.entries()) {
+      const stems = customer.draft.stems = []
+      for (const [id, count] of Object.entries(recipe))
+        for (let n = 0; n < count; n++) stems.push(place(stems, id))
+      const rejected = () => {
+        const before = JSON.stringify(customer)
+        if (deliver(customer) !== 0 || JSON.stringify(customer) !== before)
+          throw Error('Invalid delivery changed state for order ' + i)
+      }
+      rejected()
+      customer.accepted = true
+      const last = stems.pop()
+      rejected()
+      stems.push(place(stems, flowers.find(f => !recipe[f.id]).id))
+      rejected()
+      stems.push(last)
+      rejected()
+      stems.splice(-2, 1)
+      stems.push(place(stems, last.speciesId))
+      rejected()
+      stems.pop()
+      const gold = customer.gold
+      const reward = orderProgress(customer).reward
+      if (deliver(customer) !== reward || customer.gold !== gold + reward ||
+          customer.order !== i + 1 || customer.accepted || customer.draft.stems.length)
+        throw Error('Correct recipe rejected for order ' + i)
+      rejected()
+    }
+    if (orders.length !== 32) throw Error('Missing recipes')
     {
       const data = fresh().draft
       data.stems.length = 3
@@ -157,14 +191,17 @@ try {
     const walk = await live('/src/core/walk.ts')
     const { accessible, feet, frame, inputs } = walk
     const blocked = [
-      [0.8, -4.1],
+      [toolsOrigin.x, toolsOrigin.z + 0.28],
+      [wellX, wellZ],
+      [-wrappingCabinet.x, shopZ(wrappingCabinet.z)],
+      ...flowerStands.map(s => [-s.x, shopZ(s.z)]),
       [troughPose.x, troughPose.z],
-      [-5.05, 4.35],
-      [-3.15, 2.05],
-      [0, 2.38],
-      [0, rotunda.portalZ],
-      [-4.75, rotunda.cz],
-      [0, -0.95],
+      [5.05, shopZ(4.35)],
+      [3.15, shopZ(2.05)],
+      [0, shopZ(2.38)],
+      [gate.x, gate.z],
+      [4.75, rotunda.cz],
+      [0, shopZ(-0.95)],
       [outdoorBench.x, outdoorBench.z],
       [outdoorBench.x + outdoorBench.chairOffset.x, outdoorBench.z + outdoorBench.chairOffset.z],
       ...treeSpots.map((t) => [t.x, t.z]),
@@ -176,10 +213,15 @@ try {
       blocked.push([r.x + Math.cos(r.rot) * u, r.z - Math.sin(r.rot) * u])
     }
     for (const [label, x, z] of [
-      ['foyer', 0, 5.5],
-      ['back Moon-Gate', 1.6, 0.0],
-      ['back Moon-Gate exit', 1.6, -0.45],
-      ['east side arch', 4.75, 4.4],
+      ['foyer', 0, shopZ(5.5)],
+      ['front arch', 0, -0.95],
+      ['garden gate', gate.x, gate.z + 1],
+      ['back Moon-Gate', -1.6, shopZ(0)],
+      ['back Moon-Gate exit', -1.6, shopZ(-0.45)],
+      ['old well site', 0, -6.32],
+      ['garden entrance', 0, -4.1],
+      ['water collection', wellX, wellZ + 1.42],
+      ['west side arch', -4.75, shopZ(4.4)],
       ['outdoor bench approach', outdoorBench.x, outdoorBench.z + outdoorBench.d * 0.5 + 0.65],
     ]) {
       if (!accessible(x, z)) throw Error('Blocked ' + label + ' ' + [x, z])
@@ -347,28 +389,33 @@ try {
             upgraded.beds.bird,
           ]),
       )
+    const startTime = performance.now() + 2000
     const step = (code, n) => {
       document.dispatchEvent(new KeyboardEvent('keydown', { code }))
-      for (let i = 0; i < n; i++) frame(performance.now() + 2000 + time++ * 20)
+      for (let i = 0; i < n; i++) frame(startTime + time++ * 20)
       document.dispatchEvent(new KeyboardEvent('keyup', { code }))
     }
     let time = 0
     step('KeyW', 64)
-    if (feet.z < 3.25 || feet.z > 3.4) throw Error('Counter collision ' + feet.z)
-    step('KeyD', 36)
+    if (shopZ(feet.z) < 3.25 || shopZ(feet.z) > 3.4) throw Error('Counter collision ' + feet.z)
+    step('KeyD', 34)
     step('KeyW', 68)
-    const out = feet.z
-    if (out >= 0) throw Error('Cannot walk into garden ' + feet.toArray())
+    if (shopZ(feet.z) >= 0) throw Error('Cannot use the back door ' + feet.toArray())
     step('ArrowLeft', 10)
-    if (walk.yaw < 0.2) throw Error('Turn')
+    if (walk.yaw < Math.PI + 0.2) throw Error('Turn')
     step('ArrowRight', 10)
     step('KeyS', 32)
-    if (feet.z <= 0) throw Error('Cannot return to shop')
+    if (shopZ(feet.z) <= 0) throw Error('Cannot return to shop')
+    walk.go('SHOP_VIEW', true)
+    step('KeyS', 72)
+    if (feet.z > -2) throw Error('Cannot leave via main entrance')
+    step('KeyW', 72)
+    if (!inRotunda(feet.x, feet.z)) throw Error('Cannot enter from garden')
     return [names.size, points.size, meshes.size]
   })
   assert.deepEqual(stats, [80, 80, 240])
   console.log(
-    'Passed shop clearances, grass detail levels, 688 plant placements, rocks, collisions, 80 species, 240 field and 240 bouquet stem variants, wild respawns, wind, harvest, regrowth, migration and movement.',
+    'Passed all 32 recipes, shop clearances, grass detail levels, 688 plant placements, rocks, collisions, 80 species, 240 field and 240 bouquet stem variants, wild respawns, wind, harvest, regrowth, migration and movement.',
   )
 } finally {
   await browser.close()

@@ -20,8 +20,12 @@ try {
   const aim = (name) =>
     p.waitForFunction((name) => document.querySelector('#hint')?.textContent.includes(name), name)
   await ready()
-  await aim('Chị Mận')
-  await p.keyboard.press('e')
+  await act('errand')
+  if (await p.locator('[data-act=meet]').count()) {
+    await act('meet')
+    await aim('Chị Mận')
+    await p.keyboard.press('e')
+  }
   await act('takeErrand')
   await act('find:rose')
   await aim('Hồng')
@@ -41,6 +45,8 @@ try {
   await p.keyboard.press('e')
   await act('reward')
   assert.equal(await p.locator('#funds button').first().innerText(), '100')
+  await act('errand')
+  await act('meet')
   await aim('Ông Lâm')
   await p.setViewportSize({ width: 390, height: 844 })
   await p.locator('.marker.guest').click()
@@ -53,14 +59,71 @@ try {
     const { createAnimals } = await live('/src/world/animals.ts')
     const { scene, camera } = await live('/src/rendering/engine.ts')
     const { solidAt, ground, rotunda } = await live('/src/world/plan.ts')
-    const { newErrand, currentErrand, recordAction, claimReward } =
-      await live('/src/gameplay/errands.ts')
+    const { accessible } = await live('/src/core/walk.ts')
+    const { createVisitorSystem } = await live('/src/world/visitors.ts')
+    const { entrance, gap } = await live('/src/world/paths.ts')
+    const { fresh } = await live('/src/gameplay/state.ts')
+    const portal = scene.getObjectByName('spatial-portal')
+    if (gap(portal.position, entrance) > 1 || portal.position.z > -30) throw Error('Gate location')
+    const shop = createVisitorSystem(scene, { pulse() {}, setRealm() {} })
+    shop.syncOrder(0, false)
+    const customer = shop.group.getObjectByName('Cô Mai')
+    const counter = { x: 0, z: rotunda.customerZ }
+    const walkTo = (target) => {
+      for (let n = 0; n < 450; n++) {
+        const before = customer.position.clone()
+        shop.update(n / 10, 0.1)
+        const { x, y, z } = customer.position
+        if (
+          !accessible(x, z) ||
+          gap(before, customer.position) > 0.24 ||
+          Math.abs(ground(x, z) - y) > 0.01
+        )
+          throw Error('Visitor off path ' + [x, y, z])
+        if (gap(customer.position, target) < 0.001) return
+      }
+      throw Error('Visitor stuck')
+    }
+    walkTo(counter)
+    shop.syncOrder(0, true)
+    shop.onDelivered(fresh().draft, 1)
+    walkTo(entrance)
+    shop.group.removeFromParent()
+    const { newErrand, currentErrand, recordAction, claimReward } = await live(
+      '/src/gameplay/errands.ts',
+    )
+    const { gardenGuests } = await live('/src/world/gardenGuests.ts')
+    const garden = scene.getObjectByName('Animals').parent.clone(false)
+    const guests = gardenGuests(garden, newErrand(), { pulse() {} })
+    const start = guests.center().clone()
+    let distance = 0
+    for (let n = 0; n < 1200; n++) {
+      const last = guests.center().clone()
+      guests.update(0.1, null)
+      const pos = guests.center()
+      distance += gap(last, pos)
+      if (
+        !accessible(pos.x, pos.z) ||
+        Math.abs(ground(pos.x, pos.z) + 1 - pos.y) > 0.01 ||
+        gap(last, pos) > 0.2
+      )
+        throw Error('Garden guest off path')
+    }
+    if (distance < 40) throw Error('Guest did not roam')
+    const friend = guests.center().clone()
+    for (let n = 0; n < 100; n++) guests.update(0.1, friend)
+    if (gap(friend, guests.center()) > 0.01) throw Error('Guest left during conversation')
+    guests.leave()
+    if (gap(entrance, guests.center()) > 0.01) throw Error('Guest missed gate')
+    for (let n = 0; n < 230 && gap(start, guests.center()) > 0.01; n++) guests.update(0.1, null)
+    if (gap(start, guests.center()) > 0.01) throw Error('Guest missed clearing')
     const e = newErrand()
     for (let i = 0; i < 6; i++) {
       const task = currentErrand(e)
       if (recordAction(e, task.action, task.flower)) throw Error('Inactive progress')
       e.active = true
-      if (claimReward(e) || recordAction(e, 'invalid')) throw Error('Early reward or invalid action')
+      if (claimReward(e) || recordAction(e, 'invalid'))
+        throw Error('Early reward or invalid action')
       if (task.flower && recordAction(e, 'cut', 'wrong')) throw Error('Wrong cut')
       for (let k = 0; k < task.goal; k++) recordAction(e, task.action, task.flower)
       if (claimReward(e) !== task.reward || claimReward(e)) throw Error('Invalid reward')
@@ -97,9 +160,17 @@ try {
     }
     for (const m of group.children)
       if (!m.instanceMatrix.array.every(Number.isFinite)) throw Error('Invalid animal mesh')
-    return { counts, actions: Object.fromEntries(Object.entries(actions).map(([k, v]) => [k, [...v]])) }
+    return {
+      counts,
+      actions: Object.fromEntries(Object.entries(actions).map(([k, v]) => [k, [...v]])),
+    }
   })
-  for (const [key, action] of Object.entries({ dog: 'wag', cat: 'wash', rabbit: 'hop', bird: 'fly' })) {
+  for (const [key, action] of Object.entries({
+    dog: 'wag',
+    cat: 'wash',
+    rabbit: 'hop',
+    bird: 'fly',
+  })) {
     assert(stats.counts[key] > 1)
     assert(stats.actions[key].includes(action))
     assert(stats.actions[key].length >= 4)

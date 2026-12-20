@@ -21,7 +21,6 @@ button,
 select,
 .paper,
 #panel .paper,
-#basketSearch,
 #lookup,
 #tip,
 #toast,
@@ -184,13 +183,6 @@ button#hint.usable {
 #zone::after {
   transform: scaleX(-1);
 }
-#nav {
-  padding: 0 7px;
-}
-#nav button {
-  font-size: 16px;
-  padding: 13px 20px;
-}
 #tools {
   padding: 0 6px;
   bottom: 23px;
@@ -221,35 +213,6 @@ button.active:not(.bar button),
   background: #23394a;
   color: #fff1cd;
   box-shadow: inset 0 0 0 1px #b3915c;
-}
-#arrange button,
-#arrange select {
-  border-radius: 3px;
-  border-color: #bda982;
-}
-#arrange select {
-  background: #fffdf6;
-}
-#arrange .trim {
-  background: #edf3e5;
-  color: #284f40;
-  border-color: #99ad8e;
-}
-#arrange .trim:hover {
-  background: #dcead2;
-}
-.stem-guide {
-  margin: 10px 0 3px;
-  font-size: 13px;
-  line-height: 1.4;
-  color: #526455;
-}
-@media (max-width: 630px) and (orientation: portrait) {
-  .stem-guide {
-    align-self: center;
-    font-size: 11px;
-    margin: 0;
-  }
 }
 #panel.open {
   background: #0c1e324a;
@@ -319,10 +282,6 @@ button.active:not(.bar button),
   #quests .new:after {
     left: 25px;
   }
-  #nav button {
-    font-size: 14px;
-    padding: 11px 13px;
-  }
   #tools button {
     padding: 7px 9px;
   }
@@ -345,9 +304,6 @@ button.active:not(.bar button),
   }
   button#hint {
     bottom: 143px;
-  }
-  #nav button {
-    padding: 10px 11px;
   }
   #funds button {
     padding: 5px 3px;
@@ -391,10 +347,6 @@ button.active:not(.bar button),
   #sound button {
     padding: 5px 4px;
   }
-  #nav button {
-    font-size: 13px;
-    padding: 11px 8px;
-  }
 }
 
 .marker {
@@ -422,9 +374,6 @@ button.active:not(.bar button),
   background: var(--brass);
 }
 @media (max-width: 800px) {
-  body.bench #sound {
-    display: flex;
-  }
   #tools {
     left: auto;
     right: 10px;
@@ -435,4 +384,109 @@ button.active:not(.bar button),
   #funds {
     right: 74px;
   }
+}
+
+/* The same labelled controls stay available with a mouse or touch. */
+#hud {
+  --edge: clamp(10px, 1.7vw, 22px);
+}
+#hud :is(#quests,#tools,#sound,#funds,#time) {
+  border-radius: 2px;
+  background: var(--glass);
+  padding: 4px;
+  border: 1px solid #e5d7a94a;
+  gap: 0;
+}
+#hud :is(#quests,#tools) button {
+  display: flex;
+  flex-direction: row;
+  padding: 10px 12px;
+  gap: 8px;
+  font: 500 13px/1.25 'Segoe UI', sans-serif;
+}
+#hud #quests { background: linear-gradient(90deg, #142337cc, #14233788); border: none; }
+#hud #quests { left: var(--edge); top: 84px; align-items: stretch; }
+#hud #quests .new:after { left: 26px; top: 6px; }
+#hud #tools { top: auto; bottom: var(--edge); right: var(--edge); left: auto; transform: none; flex-direction: row; }
+#hud #time > svg, #hint:empty { display: none; }
+#hud :is(#sound,#funds,#time) { top: var(--edge); height: 44px; }
+#hud #time { left: var(--edge); }
+#hud #time button { font-size: 15px; padding: 6px; gap: 7px; }
+#hud #sound { right: var(--edge); }
+#hud #sound button { padding: 7px 10px; box-shadow: none; background: transparent; }
+#hud #funds { right: calc(var(--edge) + 108px); }
+#hud #funds button { padding: 6px 9px; font-size: 13px; gap: 6px; }
+#hud #zone { white-space: nowrap; top: 30px; }
+#hud button#hint { bottom: 83px; left: 50%; border-radius: 5px; }
+#hud > #guide { top: 84px; right: var(--edge); border-radius: 5px; }
+@media (max-width: 1050px) {
+  #hud #zone { top: 76px; font-size: 14px; }
+  #hud #zone:before, #hud #zone:after { display: none; }
+  #hud > #guide { width: 205px; top: 106px; }
+}
+@media (max-width: 800px), (max-height: 625px) {
+  #hud { --edge: 9px; }
+  #hud :is(#sound,#time,#funds) { height: 38px; padding: 2px; }
+  #hud #funds { right: 98px; }
+  #hud #funds button { padding: 6px; }
+  #hud #sound button { padding: 7px 8px; }
+  #hud #quests { top: 56px; }
+  #hud #zone { top: 61px; }
+  #hud > #guide { top: 86px; width: min(47vw,205px); }
+  #hud :is(#quests,#tools) button { font-size: 12px; padding: 9px; gap: 6px; }
+  #hud #quests .new:after { left: 23px; }
+  #hud #tools button { flex-direction: column; gap: 3px; padding: 6px 11px; }
+  body:not(.bench) #joystick { bottom: 14px; left: 14px; }
+  #hud button#hint { bottom: 100px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #hud #quests {
+    flex-direction: row;
+    right: var(--edge);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    padding: 2px;
+  }
+  #hud #quests button {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 6px 1px;
+    gap: 4px;
+    font-size: clamp(10px,2.85vw,12px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #hud #quests .new:after { left: calc(50% + 7px); }
+  #hud #zone { top: 121px; }
+  #hud > #guide { top: 149px; width: min(235px,68vw); }
+  #hud #tools button { padding: 7px 9px; font-size: 11px; }
+  #hud #funds { right: 91px; }
+  #hud #funds button { font-size: 12px; gap: 3px; padding: 5px 4px; }
+  #hud #time button { font-size: 13px; padding: 4px; gap: 5px; }
+  #hud button#hint { bottom: 118px; max-width: 90vw; width: max-content; padding: 9px 14px; }
+}
+@media (max-width: 370px) {
+  #hud #time button { font-size: 12px; padding: 3px; gap: 3px; }
+  #hud #sound button { padding: 7px 8px; }
+  #hud #funds { right: 84px; }
+  #hud #funds button { padding: 5px 2px; font-size: 11px; }
+  #hud :is(#time,#sound,#funds) button svg { width: 14px; }
+  #hud #tools button { padding-inline: 6px; }
+  body:not(.bench) #joystick { width: 76px; height: 76px; }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  #hud #quests { display: grid; grid-template-columns: repeat(2,auto); }
+  #hud #quests button { font-size: 11px; padding: 6px; }
+  #hud #quests .new:after { left: 20px; top: 2px; }
+  #hud > #guide { top: 57px; width: min(37vw,235px); }
+}
+
+#hud #time::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(to right, var(--brass) var(--day-progress, 0%), transparent var(--day-progress, 0%));
+  pointer-events: none;
 }
