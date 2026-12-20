@@ -125,28 +125,6 @@ export function place(stems: PlacedStem3D[], id: string, desired?: Vector3, uid?
   return stem
 }
 export function fresh(): Game {
-  const draft = empty()
-  for (const [id, x, y, z] of [
-    ['rose', 0, 0.86, 0.26],
-    ['pink', -0.39, 0.78, 0.1],
-    ['hydra', 0.414, 0.67, 0.123],
-    ['rose', 0.218, 1.04, -0.14],
-    ['daisy', -0.234, 1.07, -0.085],
-    ['tulip', -0.53, 0.934, -0.162],
-    ['baby', -0.211, 0.584, 0.383],
-    ['baby', 0.3, 0.812, 0.4],
-    ['silver', -0.61, 0.54, -0.09],
-    ['silver', 0.51, 0.79, -0.243],
-    ['lav', -0.14, 0.889, -0.42],
-    ['fern', 0.451, 0.41, 0.371],
-    ['rose', -0.017, 0.58, -0.39],
-    ['rose', 0.05, 0.536, 0.44],
-    ['daisy', -0.54, 0.539, 0.296],
-    ['pink', 0.405, 0.383, 0.37],
-    ['baby', 0.58, 0.726, -0.048],
-    ['daisy', -0.167, 0.812, 0.455],
-  ] as [string, number, number, number][])
-    draft.stems.push(place(draft.stems, id, V(x, y, z)))
   return {
     day: 1,
     phase: 0,
@@ -159,7 +137,7 @@ export function fresh(): Game {
     accepted: false,
     guide: true,
     errand: newErrand(),
-    draft,
+    draft: empty(),
     shelf: [],
     music: true,
     tier: innerWidth < 800 ? 'BALANCED' : 'HIGH',

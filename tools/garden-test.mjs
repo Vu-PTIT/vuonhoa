@@ -148,7 +148,7 @@ try {
     if (orders.length !== 32) throw Error('Missing recipes')
     {
       const data = fresh().draft
-      data.stems.length = 3
+      for (const id of ['rose', 'pink', 'hydra']) data.stems.push(place(data.stems, id))
       data.stems[1].leavesRemoved = true
       const saved = JSON.stringify(data)
       const neck = fill(vase, data, 0)

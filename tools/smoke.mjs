@@ -20,8 +20,8 @@ try {
       .last()
       .click()
   }
-  const snapshot = () =>
-    p.evaluate(
+  const snapshot = (page = p) =>
+    page.evaluate(
       () =>
         new Promise((resolve, reject) => {
           const req = indexedDB.open('tiem-hoa-som-mai')
@@ -106,11 +106,11 @@ try {
   await p.waitForFunction(() => document.querySelector('#hint')?.textContent.includes('Hồng'))
   await act('order')
   await act('work')
-  assert.match(await p.locator('#orderNote').innerText(), /Thừa 13 cành/)
-  assert.match(await p.locator('#orderNote').innerText(), /5\/5/)
+  assert.match(await p.locator('#orderNote').innerText(), /0\/5/)
   await act('order')
   assert.equal(await p.locator('[data-act=deliver]').count(), 0)
   await act('hide')
+  await p.locator('[data-flower=rose]').click()
   await act('clear')
   await act('return')
   for (const id of ['rose', 'rose', 'rose', 'baby'])
@@ -124,7 +124,8 @@ try {
   assert.equal(await p.locator('[data-act=deliver]').count(), 0)
   await act('hide')
   await p.locator('[data-flower=baby]').click()
-  await p.locator('[data-flower=rose]').click()
+  await p.locator('[data-filter=stock]').click()
+  await p.locator('[data-flower=tulip]').click()
   assert.match(await p.locator('#orderNote').innerText(), /Thừa 1 cành/)
   await act('undo')
   await act('order')
@@ -212,9 +213,9 @@ try {
   await p.locator('#foldTray').click()
   assert(await p.locator('#basket .items').isHidden())
   await p.locator('#foldTray').click()
-  await browse('rose')
-  await p.locator('[data-flower="rose"]').click()
-  assert.equal((await snapshot()).draft.stems[0].speciesId, 'rose')
+  await browse('tulip')
+  await p.locator('[data-flower="tulip"]').click()
+  assert.equal((await snapshot()).draft.stems[0].speciesId, 'tulip')
   await p.locator('#adjust').click()
   await act('trim')
   assert.equal((await snapshot()).draft.stems[0].leavesRemoved, true)
@@ -234,7 +235,7 @@ try {
   }
   await act('exitBench')
   assert.equal(await p.locator('#basket').count(), 0)
-  assert.equal((await snapshot()).draft.stems[0].speciesId, 'rose')
+  assert.equal((await snapshot()).draft.stems[0].speciesId, 'tulip')
   const before = await snapshot()
   for (const phase of [2, 0, 1]) {
     await p.evaluate(() => { window.clockOffset += 180000 })
@@ -244,6 +245,21 @@ try {
   const after = await snapshot()
   assert.equal(after.day, before.day + 1)
   assert.deepEqual(after.draft, before.draft)
+  // An independent browser profile visits the same deployment.
+  const visitor = await browser.newPage({ viewport: { width: 640, height: 480 } })
+  await visitor.goto(p.url())
+  await visitor.waitForSelector('#guide', { timeout: 90000 })
+  await visitor.locator('[data-act=skipGuide]').click({ timeout: 90000 })
+  const newcomer = await snapshot(visitor)
+  assert.equal(newcomer.day, 1)
+  assert.equal(newcomer.gold, 80)
+  assert.equal(newcomer.order, 0)
+  assert.equal(newcomer.accepted, false)
+  assert.equal(newcomer.draft.stems.length, 0)
+  assert.equal(newcomer.shelf.length, 0)
+  assert.notEqual(newcomer.draft.id, after.draft.id)
+  assert.equal((await snapshot()).draft.id, after.draft.id)
+  await visitor.close()
   assert.deepEqual(errors, [])
   console.log('Passed garden, studio, delivery, time, save, shelf, photo and narrow viewport checks.')
 } finally {
